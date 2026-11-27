@@ -1,0 +1,211 @@
+{
+  "findings": {
+    "findings": 682,
+    "subjects": 628,
+    "with_more_than_one": 50
+  },
+  "headline": {
+    "in_grants": 2206,
+    "named_by_the_faa_grant_file": 0,
+    "named_by_the_treasury_record": 2721,
+    "share_named_by_the_treasury_record": "88.5%",
+    "work_items_for_runway_work": 3074
+  },
+  "latest": {
+    "cycle": "2026-11-26",
+    "of_those_part_paved": 8,
+    "of_those_paved_runways": 232,
+    "of_those_with_a_remark": 202,
+    "public_use": 7480,
+    "public_use_graded": 6883,
+    "public_use_poor_or_failed": 375,
+    "runways": 23215
+  },
+  "money": {
+    "block_grant_text_names_the_runway": 55,
+    "faa_file_names_the_runway": 0,
+    "grants": 2206,
+    "in_a_state_block_grant": 349,
+    "no_airport_or_no_runway": 30,
+    "on_the_surface": 1766,
+    "one_candidate": 1278,
+    "one_candidate_text_agrees": 1229,
+    "one_candidate_text_is_silent": 24,
+    "one_candidate_text_names_another": 25,
+    "open_no_number": 4,
+    "open_no_record": 26,
+    "open_unlisted_designator": 42,
+    "several_by_grant_text": 7,
+    "several_by_item_sentence": 1338,
+    "several_candidates": 1417,
+    "several_still_open": 72,
+    "treasury_record_names_a_listed_runway": 2629,
+    "treasury_record_names_a_runway": 2721,
+    "with_a_treasury_record": 3028,
+    "work_items": 3074
+  },
+  "money_links": [
+    {
+      "basis": "grant text",
+      "links": 70,
+      "type": "FUNDS"
+    },
+    {
+      "basis": "item sentence",
+      "links": 2787,
+      "type": "FUNDS"
+    },
+    {
+      "basis": "only runway",
+      "links": 49,
+      "type": "FUNDS"
+    },
+    {
+      "basis": null,
+      "links": 4597,
+      "type": "MAY_FUND"
+    },
+    {
+      "basis": "item sentence",
+      "links": 1546,
+      "type": "RULED_OUT"
+    }
+  ],
+  "poor_paved": {
+    "R1": 7,
+    "R2": 17,
+    "R3": 6,
+    "R4": 45,
+    "R4_main_or_only": 17,
+    "R5": 102,
+    "R6": 33,
+    "airport_closed": 7,
+    "in_two_groups": 0,
+    "left_out": 22,
+    "military": 3,
+    "only_runway_no_sentence": 0,
+    "runway_closed": 12,
+    "runways": 232
+  },
+  "rules": [
+    {
+      "kind": "verdict",
+      "made": 2787,
+      "name": "funds-by-item-sentence",
+      "rule": "V1"
+    },
+    {
+      "kind": "verdict",
+      "made": 70,
+      "name": "funds-by-grant-text",
+      "rule": "V2"
+    },
+    {
+      "kind": "verdict",
+      "made": 49,
+      "name": "funds-only-runway",
+      "rule": "V3"
+    },
+    {
+      "kind": "verdict",
+      "made": 1546,
+      "name": "ruled-out-by-item-sentence",
+      "rule": "V4"
+    },
+    {
+      "kind": "verdict",
+      "made": 2028,
+      "name": "one-owner-two-spellings",
+      "rule": "V5"
+    },
+    {
+      "kind": "finding",
+      "made": 7,
+      "name": "money-went-to-another-runway",
+      "rule": "R1"
+    },
+    {
+      "kind": "finding",
+      "made": 17,
+      "name": "named-by-the-record",
+      "rule": "R2"
+    },
+    {
+      "kind": "finding",
+      "made": 6,
+      "name": "money-still-unknown",
+      "rule": "R3"
+    },
+    {
+      "kind": "finding",
+      "made": 45,
+      "name": "eligible-nothing-funded",
+      "rule": "R4"
+    },
+    {
+      "kind": "finding",
+      "made": 102,
+      "name": "outside-the-system",
+      "rule": "R5"
+    },
+    {
+      "kind": "finding",
+      "made": 33,
+      "name": "hidden-in-state-block-grant",
+      "rule": "R6"
+    },
+    {
+      "kind": "finding",
+      "made": 2,
+      "name": "funded-not-yet-better",
+      "rule": "R7"
+    },
+    {
+      "kind": "finding",
+      "made": 23,
+      "name": "funded-and-improved",
+      "rule": "R8"
+    },
+    {
+      "kind": "finding",
+      "made": 314,
+      "name": "grade-fell",
+      "rule": "R9"
+    },
+    {
+      "kind": "finding",
+      "made": 93,
+      "name": "register-changed",
+      "rule": "R10"
+    },
+    {
+      "kind": "finding",
+      "made": 35,
+      "name": "text-and-register-disagree",
+      "rule": "R11"
+    },
+    {
+      "kind": "finding",
+      "made": 5,
+      "name": "one-owner-two-airports",
+      "rule": "R12"
+    }
+  ],
+  "slice": {
+    "airports": 560,
+    "findings_derived": 682,
+    "links_after_derive": 28618,
+    "links_loaded": 24120,
+    "nodes_after_derive": 10657,
+    "nodes_loaded": 9845,
+    "same_findings_as_the_store": true
+  },
+  "store": {
+    "file": "runway-ledger.rl",
+    "latest_cycle": "2026-11-26",
+    "links": 417325,
+    "megabytes": 15.2,
+    "nodes": 178180,
+    "relate_db": "1.3.0"
+  }
+}
