@@ -1,0 +1,232 @@
+{
+  "format": "runway-ledger/evidence/1",
+  "verdict": "FLO 01/19: POOR on 2026-11-26. FLO got runway surface money: 3 work item(s) in 3 grant(s). The Treasury record names runway 09/27, not 01/19. This runway is not the main runway.",
+  "airport": {
+    "code": "FLO",
+    "icao": "KFLO",
+    "name": "FLORENCE RGNL",
+    "city": "FLORENCE",
+    "state": "SC",
+    "key": "22276.*A",
+    "public_use": true,
+    "in_national_plan": true,
+    "state_block_grant_state": false,
+    "owners": [
+      "PEE DEE REGIONAL ARPT AUTHORITY"
+    ],
+    "runways_today": [
+      {
+        "runway": "01/19",
+        "last_reported": "POOR"
+      },
+      {
+        "runway": "09/27",
+        "last_reported": "GOOD"
+      }
+    ]
+  },
+  "runway": {
+    "runway": "01/19",
+    "key": "22276.*A|01/19",
+    "length_ft": 6000,
+    "width_ft": 150,
+    "surface": "ASPH",
+    "paved": true,
+    "role": "not the main runway",
+    "closed": false,
+    "on_register_today": true,
+    "last_reported": "POOR"
+  },
+  "readings": [
+    {
+      "cycle": "2024-10-31",
+      "grade": "FAIR",
+      "inspected": "2023-03-01",
+      "remark": null,
+      "latest": false
+    },
+    {
+      "cycle": "2025-11-27",
+      "grade": "FAIR",
+      "inspected": "2025-02-20",
+      "remark": null,
+      "latest": false
+    },
+    {
+      "cycle": "2026-10-29",
+      "grade": "POOR",
+      "inspected": "2026-02-25",
+      "remark": "WDSPR CRACKING; UNEVEN SFC.",
+      "latest": false
+    },
+    {
+      "cycle": "2026-11-26",
+      "grade": "POOR",
+      "inspected": "2026-02-25",
+      "remark": "WDSPR CRACKING; UNEVEN SFC.",
+      "latest": true
+    }
+  ],
+  "money": {
+    "funds": [],
+    "may_fund": [],
+    "ruled_out": [
+      {
+        "grant": "3-45-0023-049-2024",
+        "fiscal_year": 2024,
+        "awarded": "2024-09-16",
+        "grant_usd": 340525,
+        "recipient": "Pee Dee Regional Airport Authority",
+        "state_block_grant": false,
+        "work_item": "3-45-0023-049-2024#1",
+        "work": "Rehabilitate Runway",
+        "on_runway_surface": true,
+        "record": "ASST_NON_34500230492024_069",
+        "record_url": "https://www.usaspending.gov/award/ASST_NON_34500230492024_069",
+        "record_phases": [
+          "THIS GRANT FUNDS PHASE 1, WHICH CONSISTS OF DESIGN"
+        ],
+        "design_only": true,
+        "sentences": [
+          {
+            "quote": "THIS PROJECT REHABILITATES 6,502 FEET OF EXISTING PAVED RUNWAY 09/27 TO MAINTAIN THE STRUCTURAL INTEGRITY AND MINIMIZE FOREIGN OBJECT DEBRIS TO EXTEND ITS USEFUL LIFE",
+            "names": [
+              "09/27"
+            ],
+            "as_written": [
+              "09/27"
+            ],
+            "not_on_register": [],
+            "matched_to_item_by": "item sentence",
+            "mention": "ASST_NON_34500230492024_069#1",
+            "record": "ASST_NON_34500230492024_069",
+            "record_url": "https://www.usaspending.gov/award/ASST_NON_34500230492024_069"
+          }
+        ],
+        "rule": "V4",
+        "funds_instead": [
+          "09/27"
+        ]
+      },
+      {
+        "grant": "3-45-0023-052-2026",
+        "fiscal_year": 2026,
+        "awarded": "2026-09-11",
+        "grant_usd": 7300000,
+        "recipient": "Pee Dee Regional Airport Authority",
+        "state_block_grant": false,
+        "work_item": "3-45-0023-052-2026#1",
+        "work": "Rehabilitate Runway",
+        "on_runway_surface": true,
+        "record": "ASST_NON_34500230522026_069",
+        "record_url": "https://www.usaspending.gov/award/ASST_NON_34500230522026_069",
+        "record_phases": [
+          "THIS GRANT FUNDS A PORTION OF PHASE 2, WHICH CONSISTS OF CONSTRUCTION"
+        ],
+        "design_only": false,
+        "sentences": [
+          {
+            "quote": "THIS PROJECT REHABILITATES 6,502 FEET OF EXISTING PAVED RUNWAY 9/27 TO MAINTAIN THE STRUCTURAL INTEGRITY AND MINIMIZE FOREIGN OBJECT DEBRIS TO EXTEND ITS USEFUL LIFE",
+            "names": [
+              "09/27"
+            ],
+            "as_written": [
+              "9/27"
+            ],
+            "not_on_register": [],
+            "matched_to_item_by": "item sentence",
+            "mention": "ASST_NON_34500230522026_069#1",
+            "record": "ASST_NON_34500230522026_069",
+            "record_url": "https://www.usaspending.gov/award/ASST_NON_34500230522026_069"
+          }
+        ],
+        "rule": "V4",
+        "funds_instead": [
+          "09/27"
+        ]
+      },
+      {
+        "grant": "3-45-0023-053-2026",
+        "fiscal_year": 2026,
+        "awarded": "2026-09-15",
+        "grant_usd": 1303360,
+        "recipient": "Pee Dee Regional Airport Authority",
+        "state_block_grant": false,
+        "work_item": "3-45-0023-053-2026#1",
+        "work": "Rehabilitate Runway",
+        "on_runway_surface": true,
+        "record": "ASST_NON_34500230532026_069",
+        "record_url": "https://www.usaspending.gov/award/ASST_NON_34500230532026_069",
+        "record_phases": [
+          "THIS GRANT FUNDS A PORTION OF PHASE 2, WHICH CONSISTS OF CONSTRUCTION"
+        ],
+        "design_only": false,
+        "sentences": [
+          {
+            "quote": "THIS PROJECT REHABILITATES 6,502 FEET OF EXISTING PAVED RUNWAY 9/27 TO MAINTAIN THE STRUCTURAL INTEGRITY AND MINIMIZE FOREIGN OBJECT DEBRIS TO EXTEND ITS USEFUL LIFE",
+            "names": [
+              "09/27"
+            ],
+            "as_written": [
+              "9/27"
+            ],
+            "not_on_register": [],
+            "matched_to_item_by": "item sentence",
+            "mention": "ASST_NON_34500230532026_069#1",
+            "record": "ASST_NON_34500230532026_069",
+            "record_url": "https://www.usaspending.gov/award/ASST_NON_34500230532026_069"
+          }
+        ],
+        "rule": "V4",
+        "funds_instead": [
+          "09/27"
+        ]
+      }
+    ]
+  },
+  "counts": {
+    "funds": 0,
+    "may_fund": 0,
+    "ruled_out": 3,
+    "work_items_not_on_a_runway": 3,
+    "grants_for_the_airport": 5
+  },
+  "grant_years_loaded": [
+    2024,
+    2025,
+    2026
+  ],
+  "findings": [
+    {
+      "rule": "R1",
+      "name": "money-went-to-another-runway",
+      "at": "2026-11-26",
+      "about": "Runway",
+      "subject": "FLO 01/19",
+      "detail": "POOR on 2026-11-26. FLO got runway surface money: 3 work item(s) in 3 grant(s). The Treasury record names runway 09/27, not 01/19. This runway is not the main runway.",
+      "says": "A paved runway at an open public-use airport is last reported POOR or FAILED. Runway surface work was funded at its airport. The Treasury record of every such work item names another runway of the airport and not this one, so each is RULED_OUT for this runway.",
+      "key": "R1:22276.*A|01/19@2026-11-26"
+    },
+    {
+      "rule": "R9",
+      "name": "grade-fell",
+      "at": "2026-10-29",
+      "about": "Runway",
+      "subject": "FLO 01/19",
+      "detail": "Fell from FAIR (2025-11-27) to POOR (2026-10-29), 1 step(s). The FAA record shows a new inspection, dated 2026-02-25.",
+      "says": "A runway at a public-use airport has a lower reported grade in one data cycle than in the cycle loaded before it, and the inspection date on the FAA record changed between the two. A fall with the same inspection date is not counted: it is not a new observation. `ledger stats` prints the rises beside the falls.",
+      "key": "R9:22276.*A|01/19@2026-10-29"
+    }
+  ],
+  "may_claim": {
+    "funds": "This work item pays for this runway. Say the basis. 'only runway' is an inference from the register, not a statement of the record. A grant is not a finished repair.",
+    "may_fund": "Nothing. The grant names the airport, and this runway is one of several it has. Say: the record does not say which runway.",
+    "ruled_out": "This work item did not pay for this runway: its own sentence names another runway. Quote the sentence."
+  },
+  "limits": [
+    "A grade is the last reported value, never a checked truth.",
+    "A finding is a reason to look, not a verdict.",
+    "An amount is for the whole grant, not for one work item or one runway.",
+    "No grant listed is not proof of no money: in a state block grant state the money is paid to the state."
+  ]
+}

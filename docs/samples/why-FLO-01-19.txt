@@ -1,0 +1,39 @@
+FLO 01/19: POOR on 2026-11-26. FLO got runway surface money: 3 work item(s) in 3 grant(s). The Treasury record names runway 09/27, not 01/19. This runway is not the main runway.
+
+  Runway 01/19 at FLORENCE RGNL (FLO), FLORENCE SC. 6,000 ft x 150 ft, ASPH, not the main runway.
+  Runways of this airport today: 2 (01/19, 09/27).
+  Airport: public-use, in the national plan (NPIAS).
+  Owner on the FAA record: PEE DEE REGIONAL ARPT AUTHORITY (SAME_AS Pee Dee Regional Airport Authority)
+  Last reported condition (the grade in each FAA cycle, never a checked truth): FAIR 2024-10-31, FAIR 2025-11-27, POOR 2026-10-29, POOR 2026-11-26
+  Inspector's remark, 2026-11-26: "WDSPR CRACKING; UNEVEN SFC."
+  Airport last inspected, per the FAA record: 2026-02-25
+
+Money. FAA airport grants for this airport, fiscal years 2024 to 2026. The FAA grant file names the airport and the work,
+never the runway. A quoted sentence is from the Treasury record of the same grant.
+  FY2024  3-45-0023-049-2024  awarded 2024-09-16  $340,525  to Pee Dee Regional Airport Authority
+        1. Rehabilitate Runway
+           RULED OUT for this runway: the sentence names 09/27
+           "THIS PROJECT REHABILITATES 6,502 FEET OF EXISTING PAVED RUNWAY 09/27 TO MAINTAIN THE STRUCTURAL INTEGRITY AND MINIMIZE FOREIGN OBJECT DEBRIS TO EXTEND ITS USEFUL LIFE."
+           (the record on what the grant pays for: "THIS GRANT FUNDS PHASE 1, WHICH CONSISTS OF DESIGN.")
+           https://www.usaspending.gov/award/ASST_NON_34500230492024_069
+  FY2026  3-45-0023-052-2026  awarded 2026-09-11  $7,300,000  to Pee Dee Regional Airport Authority
+        1. Rehabilitate Runway
+           RULED OUT for this runway: the sentence names 09/27
+           "THIS PROJECT REHABILITATES 6,502 FEET OF EXISTING PAVED RUNWAY 9/27 TO MAINTAIN THE STRUCTURAL INTEGRITY AND MINIMIZE FOREIGN OBJECT DEBRIS TO EXTEND ITS USEFUL LIFE."
+           (the record on what the grant pays for: "THIS GRANT FUNDS A PORTION OF PHASE 2, WHICH CONSISTS OF CONSTRUCTION.")
+           https://www.usaspending.gov/award/ASST_NON_34500230522026_069
+  FY2026  3-45-0023-053-2026  awarded 2026-09-15  $1,303,360  to Pee Dee Regional Airport Authority
+        1. Rehabilitate Runway
+           RULED OUT for this runway: the sentence names 09/27
+           "THIS PROJECT REHABILITATES 6,502 FEET OF EXISTING PAVED RUNWAY 9/27 TO MAINTAIN THE STRUCTURAL INTEGRITY AND MINIMIZE FOREIGN OBJECT DEBRIS TO EXTEND ITS USEFUL LIFE."
+           (the record on what the grant pays for: "THIS GRANT FUNDS A PORTION OF PHASE 2, WHICH CONSISTS OF CONSTRUCTION.")
+           https://www.usaspending.gov/award/ASST_NON_34500230532026_069
+  2 more grant(s) for this airport pay for other work. See them with --full.
+  An amount is for the whole grant, not for one work item or one runway.
+
+Findings. A finding is a reason to look, not a verdict.
+  R1 money-went-to-another-runway, at 2026-11-26
+  R9 grade-fell, at 2026-10-29
+      Fell from FAIR (2025-11-27) to POOR (2026-10-29), 1 step(s). The FAA record shows a new inspection, dated 2026-02-25.
+
+More: add --full for every grant, the evidence of each finding and the paths. Picture: ledger picture FLO 01/19
