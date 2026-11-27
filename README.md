@@ -147,11 +147,13 @@ Path. Every line is a walk in the graph that you can run again.
   (Rule R2 poor-maybe-funded)<-[BREAKS]-(Finding R2 LRU 08/26 at 2026-11-26)-[ABOUT]->(Runway LRU 08/26)
 ```
 
-Compare it with a runway where the link is certain:
+Compare it with a runway where the link is certain. The airport has one runway, so the same kind of work item gets `FUNDS`:
 
 ```bash
 ledger why K68 01/19
 ```
+
+![The evidence path of runway K68 01/19](docs/pictures/K68-01-19.svg)
 
 **Build it yourself from the FAA files**
 

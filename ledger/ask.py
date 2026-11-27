@@ -141,7 +141,7 @@ def ask(store: Path, questions_path: Path, number: Optional[str] = None, say: Ca
     questions = load_questions(questions_path)
     if not questions:
         say("No questions yet in %s." % paths.show(questions_path))
-        say("The author writes the twelve questions herself, by hand. See docs/HER-PART.md.")
+        say("The author writes the twelve questions herself, by hand, in that file.")
         return 0
     if number is not None:
         questions = [question for question in questions if question["id"] == str(number)]
