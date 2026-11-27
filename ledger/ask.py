@@ -18,7 +18,7 @@ from typing import Callable, Dict, List, Optional
 import relate
 import yaml
 
-from ledger import graph
+from ledger import graph, paths
 from ledger.why import node_text, path_line
 
 MAX_ROWS = 25
@@ -140,13 +140,13 @@ def run_question(db, question: Dict[str, object], say: Callable[[str], None] = p
 def ask(store: Path, questions_path: Path, number: Optional[str] = None, say: Callable[[str], None] = print) -> int:
     questions = load_questions(questions_path)
     if not questions:
-        say("No questions yet in %s." % questions_path)
+        say("No questions yet in %s." % paths.show(questions_path))
         say("The author writes the twelve questions herself, by hand. See docs/HER-PART.md.")
         return 0
     if number is not None:
         questions = [question for question in questions if question["id"] == str(number)]
         if not questions:
-            say("ledger: no question with the id %s in %s" % (number, questions_path))
+            say("ledger: no question with the id %s in %s" % (number, paths.show(questions_path)))
             return 1
     db = graph.open_store(store, read_only=True)
     try:

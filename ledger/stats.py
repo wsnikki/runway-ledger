@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Callable, Dict
 
-from ledger import graph
+from ledger import graph, paths
 
 HEADLINE = """
 MATCH (c:DataCycle {latest: true})<-[:IN_CYCLE]-(d:ConditionReading)<-[:HAS_READING]-(w:Runway)<-[:HAS_RUNWAY]-(a:Airport)
@@ -61,7 +61,7 @@ def stats(store: Path, say: Callable[[str], None] = print) -> Dict[str, object]:
         db.close()
 
     megabytes = Path(store).stat().st_size / 1e6
-    say("Store %s, %.1f MB" % (store, megabytes))
+    say("Store %s, %.1f MB" % (paths.show(store), megabytes))
     say("Nodes: %d" % sum(row["n"] for row in nodes))
     for row in nodes:
         say("  %-18s %8d" % (row["label"], row["n"]))

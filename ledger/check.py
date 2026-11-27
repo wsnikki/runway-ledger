@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Callable, Dict, List
 
-from ledger import graph, ontology
+from ledger import graph, ontology, paths
 
 
 def years_text(db) -> str:
@@ -43,7 +43,7 @@ def check(store: Path, classes_path: Path, rules_path: Path, say: Callable[[str]
     db = graph.open_store(store)
     try:
         if graph.one(db, "MATCH (c:DataCycle) RETURN count(c) AS n") == 0:
-            raise graph.StoreError("%s holds no data yet. Run: ledger build" % store)
+            raise graph.StoreError("%s holds no data yet. Run: ledger build" % paths.show(store))
         ontology.sync(db, classes, links, rules)
         latest = graph.one(db, "MATCH (c:DataCycle {latest: true}) RETURN c.key AS key")
         years = years_text(db)

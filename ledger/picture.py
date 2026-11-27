@@ -154,11 +154,17 @@ def render(found: Dict[str, object]) -> str:
     legend_y = canvas.bottom() + 46
     height = legend_y + 96 + 16 * len(notes)
     font = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
+    # One arrowhead per line colour: not every SVG viewer can colour a shared marker.
+    colours = sorted({style[0] for style in list(EDGE.values()) + [PLAIN_EDGE]})
+    markers = "".join(
+        '<marker id="arrow-%s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">'
+        '<path d="M0,0 L10,5 L0,10 z" fill="%s"/></marker>' % (colour.lstrip("#"), colour)
+        for colour in colours
+    )
     out = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" font-family="%s">' % (width, height, width, height, font),
         "<title>Runway Ledger: the evidence path of runway %s</title>" % escape(runway["name"]),
-        '<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
-        '<path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>',
+        "<defs>%s</defs>" % markers,
         '<rect width="100%" height="100%" fill="#FFFFFF"/>',
         '<text x="24" y="38" font-size="22" font-weight="700" fill="#1A1A1A">Why is runway %s flagged?</text>' % escape(runway["name"]),
         '<text x="24" y="62" font-size="13" fill="#546E7A">%s, %s %s. A grant names the airport and the work, never the runway.</text>' % (
@@ -173,14 +179,15 @@ def render(found: Dict[str, object]) -> str:
         source, target = canvas.boxes[edge["from"]], canvas.boxes[edge["to"]]
         colour, stroke, dash, along = EDGE.get(edge["kind"], PLAIN_EDGE)
         dashes = ' stroke-dasharray="%s"' % dash if dash else ""
+        arrow = "url(#arrow-%s)" % colour.lstrip("#")
         if edge in funding:
             # Money links run right from the work item, then straight up into the runway,
             # each on its own lane, so they never cross another box.
             lane = target["x"] + 22 + funding.index(edge) * step
             y = source["y"] + source["h"] / 2.0
             out.append('<polyline points="%.1f,%.1f %.1f,%.1f %.1f,%.1f" fill="none" stroke="%s" stroke-width="%s"%s '
-                       'marker-end="url(#arrow)"/>' % (source["x"] + source["w"], y, lane, y, lane, target["y"] + target["h"],
-                                                       colour, stroke, dashes))
+                       'marker-end="%s"/>' % (source["x"] + source["w"], y, lane, y, lane, target["y"] + target["h"],
+                                              colour, stroke, dashes, arrow))
             labels.append('<text x="%.1f" y="%.1f" fill="%s" %s>%s</text>' % (
                 source["x"] + source["w"] + 40, y - 6, colour, label_style, edge["kind"]))
             continue
@@ -188,8 +195,8 @@ def render(found: Dict[str, object]) -> str:
         target_centre = (target["x"] + target["w"] / 2.0, target["y"] + target["h"] / 2.0)
         x1, y1 = _clip(source, target_centre)
         x2, y2 = _clip(target, source_centre)
-        out.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-width="%s"%s marker-end="url(#arrow)"/>' % (
-            x1, y1, x2, y2, colour, stroke, dashes))
+        out.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-width="%s"%s marker-end="%s"/>' % (
+            x1, y1, x2, y2, colour, stroke, dashes, arrow))
         if edge["label"]:
             labels.append('<text x="%.1f" y="%.1f" fill="%s" %s>%s</text>' % (
                 x1 + (x2 - x1) * along, y1 + (y2 - y1) * along - 5, colour, label_style, edge["kind"]))
@@ -238,5 +245,5 @@ def picture(store: Path, airport_code: str, runway_id: str, output: Optional[Pat
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(render(found), encoding="utf-8")
-    say("Wrote %s" % output)
+    say("Wrote %s" % paths.show(output))
     return 0

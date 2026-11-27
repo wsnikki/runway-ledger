@@ -10,3 +10,12 @@ CLASSES = ROOT / "ontology" / "classes.yaml"
 RULES = ROOT / "ontology" / "rules.yaml"
 QUESTIONS = ROOT / "questions" / "questions.yaml"
 PICTURES = ROOT / "docs" / "pictures"
+
+
+def show(path) -> str:
+    """A path as a person would type it: relative to the current folder when it is inside it."""
+    path = Path(path)
+    try:
+        return str(path.resolve().relative_to(Path.cwd().resolve()))
+    except ValueError:
+        return str(path)

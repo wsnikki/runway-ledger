@@ -64,7 +64,11 @@ PATHS = (
     "MATCH p = (:Airport {key: $airport})-[:HAS_RUNWAY]->(:Runway {key: $runway}) "
     "WHERE NOT EXISTS { (:Sponsor)-[:OWNS]->(:Airport {key: $airport}) } RETURN p",
     "MATCH p = (:Airport {key: $airport})-[:IN_STATE]->(:State) RETURN p",
-    "MATCH p = (:Runway {key: $runway})-[:HAS_READING]->(d:ConditionReading)-[:IN_CYCLE]->(:DataCycle) RETURN p ORDER BY d.cycle",
+    # The whole reading history as one walk: first reading, then NEXT as often as it goes.
+    "MATCH p = (:Runway {key: $runway})-[:HAS_READING]->(first:ConditionReading)-[:NEXT]->*(last:ConditionReading) "
+    "WHERE NOT EXISTS { (:ConditionReading)-[:NEXT]->(first) } AND NOT EXISTS { (last)-[:NEXT]->(:ConditionReading) } "
+    "RETURN p",
+    "MATCH p = (:Runway {key: $runway})-[:HAS_READING]->(:ConditionReading)-[:IN_CYCLE]->(:DataCycle {latest: true}) RETURN p",
     "MATCH p = (:Sponsor)-[:RECEIVED]->(g:Grant)-[:HAS_ITEM]->(i:WorkItem)-[:FUNDS|MAY_FUND]->(:Runway {key: $runway}) "
     "RETURN p ORDER BY g.key, i.position",
     "MATCH p = (:Rule)<-[:BREAKS]-(f:Finding)-[:ABOUT]->(:Runway {key: $runway}) RETURN p ORDER BY f.key",

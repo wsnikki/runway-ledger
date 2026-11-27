@@ -7,6 +7,8 @@ from typing import Dict, List, Optional, Sequence
 
 import relate
 
+from ledger import paths
+
 # Every kind of node carries a unique `key` and a readable `name`.
 LABELS = (
     "Airport", "Runway", "ConditionReading", "DataCycle", "State", "Sponsor", "Grant",
@@ -23,11 +25,11 @@ class StoreError(Exception):
 def open_store(path: Path, read_only: bool = False):
     path = Path(path)
     if read_only and not path.exists():
-        raise StoreError("%s does not exist yet. Run: ledger build" % path)
+        raise StoreError("%s does not exist yet. Run: ledger build" % paths.show(path))
     try:
         return relate.connect(str(path), read_only=read_only)
     except relate.Error as error:
-        raise StoreError("cannot open %s (%s)" % (path, error))
+        raise StoreError("cannot open %s (%s)" % (paths.show(path), error))
 
 
 def rows(db, query: str, params: Optional[Dict[str, object]] = None) -> List[Dict[str, object]]:

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence
 
 from ledger import grants as grant_files
-from ledger import graph, nasr, ontology, sources, vocab
+from ledger import graph, nasr, ontology, paths, sources, vocab
 
 
 class BuildError(Exception):
@@ -228,7 +228,7 @@ def build(
     os.replace(building, store)
     seconds = time.time() - started
     megabytes = store.stat().st_size / 1e6
-    say("Wrote %s (%.1f MB) in %.0f s" % (store, megabytes, seconds))
+    say("Wrote %s (%.1f MB) in %.0f s" % (paths.show(store), megabytes, seconds))
     if problems:
         say("Not loaded or odd:")
         for problem in problems:
