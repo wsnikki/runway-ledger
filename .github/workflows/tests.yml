@@ -1,0 +1,56 @@
+# Runs the README's first commands and the tests, on Linux and macOS, with Python 3.9 and 3.12.
+# No key, no secret, no network beyond the package index: the graph is in the repository.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.os }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      # Only the parity test of the live page needs Node. 22 is the version it was written with.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install, as the README says
+        run: |
+          python -m venv .venv
+          source .venv/bin/activate
+          python -m pip install --upgrade pip
+          pip install -r requirements.lock -e .
+
+      - name: First result
+        run: |
+          source .venv/bin/activate
+          ledger why FLO 01/19
+
+      - name: Run every rule again and compare with the store
+        run: |
+          source .venv/bin/activate
+          ledger check
+
+      - name: Tests
+        run: |
+          source .venv/bin/activate
+          python -m pytest
+
+      - name: No command changed a file of the repository
+        run: git status --porcelain && test -z "$(git status --porcelain)"
