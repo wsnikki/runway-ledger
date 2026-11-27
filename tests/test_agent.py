@@ -349,6 +349,11 @@ def test_the_published_transcript_is_what_the_session_notes_say():
     for paragraph in end["result"].split("\n"):
         assert "> " + paragraph in notes or not paragraph
     assert "claude-haiku-5-5" in notes and "claude-haiku-5-5" in (ROOT / ".env.example").read_text(encoding="utf-8")
+    # One line was taken out of the transcript, the one that showed the usage of the author's
+    # account, and the notes say so.
+    assert len(lines) == 31 and "31 lines" in notes and "was removed, and nothing else" in notes
+    assert not any(line.get("type") == "rate_limit_event" for line in lines)
+    assert "utilization" not in (SESSION / "transcript.jsonl").read_text(encoding="utf-8")
 
 
 def test_the_session_files_hold_no_home_folder_and_no_token():
