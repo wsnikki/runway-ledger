@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1184" height="620" viewBox="0 0 1184 620" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>Runway Ledger: the evidence path of runway APV 08/26</title>
+<defs><marker id="arrow-2E7D32" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2E7D32"/></marker><marker id="arrow-607D8B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#607D8B"/></marker><marker id="arrow-8A8A8A" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8A8A8A"/></marker><marker id="arrow-E53935" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#E53935"/></marker><marker id="arrow-EF6C00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#EF6C00"/></marker></defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="24" y="38" font-size="22" font-weight="700" fill="#1A1A1A">Why is runway APV 08/26 flagged?</text>
+<text x="24" y="62" font-size="13" fill="#546E7A">APPLE VALLEY (APV), APPLE VALLEY CA. The FAA grant file names the airport and the work, never the runway. The quoted sentence is from the Treasury record.</text>
+<text x="24" y="82" font-size="12" fill="#546E7A">Last reported POOR. Inspector's remark: "LRG CRACKS, RAVELING."</text>
+<line x1="552.0" y1="135.0" x2="632.0" y2="135.0" stroke="#607D8B" stroke-width="1.3" marker-end="url(#arrow-607D8B)"/>
+<line x1="248.0" y1="135.0" x2="328.0" y2="135.0" stroke="#607D8B" stroke-width="1.3" marker-end="url(#arrow-607D8B)"/>
+<line x1="856.0" y1="135.0" x2="936.0" y2="135.0" stroke="#607D8B" stroke-width="1.3" marker-end="url(#arrow-607D8B)"/>
+<line x1="1048.0" y1="158.0" x2="1048.0" y2="174.0" stroke="#607D8B" stroke-width="1.3" marker-end="url(#arrow-607D8B)"/>
+<line x1="1048.0" y1="220.0" x2="1048.0" y2="236.0" stroke="#607D8B" stroke-width="1.3" marker-end="url(#arrow-607D8B)"/>
+<line x1="1048.0" y1="282.0" x2="1048.0" y2="298.0" stroke="#607D8B" stroke-width="1.3" marker-end="url(#arrow-607D8B)"/>
+<line x1="248.0" y1="231.0" x2="328.0" y2="231.0" stroke="#607D8B" stroke-width="1.3" marker-end="url(#arrow-607D8B)"/>
+<polyline points="552.0,243.0 622.0,243.0 622.0,152.0 632.0,152.0" fill="none" stroke="#8A8A8A" stroke-width="1.8" stroke-dasharray="2 4" marker-end="url(#arrow-8A8A8A)"/>
+<path d="M617.0,192.5 L627.0,202.5 M617.0,202.5 L627.0,192.5" stroke="#8A8A8A" stroke-width="2" fill="none"/>
+<line x1="552.0" y1="222.0" x2="632.0" y2="222.0" stroke="#2E7D32" stroke-width="2.4" marker-end="url(#arrow-2E7D32)"/>
+<line x1="248.0" y1="323.0" x2="328.0" y2="323.0" stroke="#607D8B" stroke-width="1.3" marker-end="url(#arrow-607D8B)"/>
+<polyline points="856.0,398.0 870.0,398.0 870.0,150.0 856.0,150.0" fill="none" stroke="#E53935" stroke-width="1.6" marker-end="url(#arrow-E53935)"/>
+<line x1="856.0" y1="409.0" x2="936.0" y2="409.0" stroke="#E53935" stroke-width="1.6" marker-end="url(#arrow-E53935)"/>
+<rect x="632" y="112.0" width="224" height="46" rx="8" fill="#263238" stroke="#263238" stroke-width="1.5"/>
+<text x="642" y="129.0" font-size="9" letter-spacing="0.6" fill="#FFFFFF" opacity="0.75">RUNWAY, NOT THE MAIN RUNWAY</text>
+<text x="642" y="147.0" font-size="13" font-weight="600" fill="#FFFFFF">APV 08/26</text>
+<rect x="328" y="112.0" width="224" height="46" rx="8" fill="#E3F2FD" stroke="#1E88E5" stroke-width="1.5"/>
+<text x="338" y="129.0" font-size="9" letter-spacing="0.6" fill="#1A1A1A" opacity="0.75">AIRPORT</text>
+<text x="338" y="147.0" font-size="13" font-weight="600" fill="#1A1A1A">APPLE VALLEY (APV)</text>
+<rect x="24" y="112.0" width="224" height="46" rx="8" fill="#EDE7F6" stroke="#7E57C2" stroke-width="1.5"/>
+<text x="34" y="129.0" font-size="9" letter-spacing="0.6" fill="#1A1A1A" opacity="0.75">OWNER ON THE FAA RECORD</text>
+<text x="34" y="147.0" font-size="13" font-weight="600" fill="#1A1A1A">COUNTY OF SAN BERNARDINO</text>
+<rect x="936" y="112.0" width="224" height="46" rx="8" fill="#FFCC80" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="946" y="129.0" font-size="9" letter-spacing="0.6" fill="#1A1A1A" opacity="0.75">LAST REPORTED, CYCLE 2024-10-31</text>
+<text x="946" y="147.0" font-size="13" font-weight="600" fill="#1A1A1A">POOR</text>
+<rect x="936" y="174.0" width="224" height="46" rx="8" fill="#FFCC80" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="946" y="191.0" font-size="9" letter-spacing="0.6" fill="#1A1A1A" opacity="0.75">LAST REPORTED, CYCLE 2025-11-27</text>
+<text x="946" y="209.0" font-size="13" font-weight="600" fill="#1A1A1A">POOR</text>
+<rect x="936" y="236.0" width="224" height="46" rx="8" fill="#FFCC80" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="946" y="253.0" font-size="9" letter-spacing="0.6" fill="#1A1A1A" opacity="0.75">LAST REPORTED, CYCLE 2026-10-29</text>
+<text x="946" y="271.0" font-size="13" font-weight="600" fill="#1A1A1A">POOR</text>
+<rect x="936" y="298.0" width="224" height="46" rx="8" fill="#FFCC80" stroke="#8D6E63" stroke-width="1.5"/>
+<text x="946" y="315.0" font-size="9" letter-spacing="0.6" fill="#1A1A1A" opacity="0.75">LAST REPORTED, CYCLE 2026-11-26</text>
+<text x="946" y="333.0" font-size="13" font-weight="600" fill="#1A1A1A">POOR</text>
+<rect x="1126" y="290.0" width="28" height="15" rx="7.5" fill="#B71C1C"/>
+<text x="1140" y="301.0" font-size="9" font-weight="700" fill="#FFFFFF" text-anchor="middle">R1</text>
+<rect x="328" y="208.0" width="224" height="46" rx="8" fill="#FFFFFF" stroke="#43A047" stroke-width="1.5"/>
+<text x="338" y="225.0" font-size="9" letter-spacing="0.6" fill="#1A1A1A" opacity="0.75">WORK ITEM</text>
+<text x="338" y="243.0" font-size="13" font-weight="600" fill="#1A1A1A">Rehabilitate Runway</text>
+<rect x="518" y="200.0" width="28" height="15" rx="7.5" fill="#B71C1C"/>
+<text x="532" y="211.0" font-size="9" font-weight="700" fill="#FFFFFF" text-anchor="middle">R1</text>
+<rect x="632" y="208.0" width="224" height="46" rx="8" fill="#DCEDC8" stroke="#263238" stroke-width="1.5"/>
+<text x="642" y="225.0" font-size="9" letter-spacing="0.6" fill="#1A1A1A" opacity="0.75">RUNWAY, LAST REPORTED GOOD</text>
+<text x="642" y="243.0" font-size="13" font-weight="600" fill="#1A1A1A">APV 18/36</text>
+<rect x="24" y="208.0" width="224" height="46" rx="8" fill="#E8F5E9" stroke="#43A047" stroke-width="1.5"/>
+<text x="34" y="225.0" font-size="9" letter-spacing="0.6" fill="#1A1A1A" opacity="0.75">GRANT FY2026, $5,936,870</text>
+<text x="34" y="243.0" font-size="13" font-weight="600" fill="#1A1A1A">3-06-0009-014-2026</text>
+<rect x="214" y="200.0" width="28" height="15" rx="7.5" fill="#B71C1C"/>
+<text x="228" y="211.0" font-size="9" font-weight="700" fill="#FFFFFF" text-anchor="middle">R1</text>
+<rect x="328" y="300.0" width="224" height="46" rx="8" fill="#FAFAFA" stroke="#B0BEC5" stroke-width="1.5"/>
+<text x="338" y="317.0" font-size="9" letter-spacing="0.6" fill="#78909C" opacity="0.75">WORK ITEM</text>
+<text x="338" y="335.0" font-size="13" font-weight="600" fill="#78909C">Reconstruct Airport Lightin...</text>
+<rect x="24" y="300.0" width="224" height="46" rx="8" fill="#E8F5E9" stroke="#43A047" stroke-width="1.5"/>
+<text x="34" y="317.0" font-size="9" letter-spacing="0.6" fill="#1A1A1A" opacity="0.75">GRANT FY2026, $164,732</text>
+<text x="34" y="335.0" font-size="13" font-weight="600" fill="#1A1A1A">3-06-0009-013-2026</text>
+<rect x="632" y="386.0" width="224" height="46" rx="8" fill="#FFEBEE" stroke="#E53935" stroke-width="1.5"/>
+<text x="642" y="403.0" font-size="9" letter-spacing="0.6" fill="#1A1A1A" opacity="0.75">FINDING, AT 2026-11-26</text>
+<text x="642" y="421.0" font-size="13" font-weight="600" fill="#1A1A1A">R1 money-went-to-another-runway</text>
+<rect x="936" y="386.0" width="224" height="46" rx="8" fill="#FFF8E1" stroke="#F9A825" stroke-width="1.5"/>
+<text x="946" y="403.0" font-size="9" letter-spacing="0.6" fill="#1A1A1A" opacity="0.75">RULE</text>
+<text x="946" y="421.0" font-size="13" font-weight="600" fill="#1A1A1A">R1 money-went-to-another-runway</text>
+<text x="332.0" y="269.0" font-size="10.5" font-style="italic" fill="#37474F" stroke="#FFFFFF" stroke-width="3.5" paint-order="stroke">"...PROJECT REHABILITATES 6,500 FEET OF EXISTING PAVED RUNWAY 18/36 TO MAINTAIN THE STRUC..."</text>
+<text x="592.0" y="130.0" fill="#607D8B" font-size="10" font-weight="600" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" paint-order="stroke">HAS_RUNWAY</text>
+<text x="288.0" y="130.0" fill="#607D8B" font-size="10" font-weight="600" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" paint-order="stroke">OWNS</text>
+<text x="896.0" y="130.0" fill="#607D8B" font-size="10" font-weight="600" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" paint-order="stroke">HAS_READING</text>
+<text x="588.0" y="256.0" fill="#8A8A8A" font-size="10" font-weight="600" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" paint-order="stroke">RULED_OUT</text>
+<text x="588.0" y="217.0" fill="#2E7D32" font-size="10" font-weight="600" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" paint-order="stroke">FUNDS</text>
+<text x="892.0" y="368.0" fill="#E53935" font-size="10" font-weight="600" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" paint-order="stroke">ABOUT</text>
+<text x="896.0" y="404.0" fill="#E53935" font-size="10" font-weight="600" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" paint-order="stroke">FROM_RULE</text>
+<line x1="24" y1="478" x2="74" y2="478" stroke="#2E7D32" stroke-width="2.4"/>
+<text x="86" y="482" font-size="12" fill="#1A1A1A">FUNDS: certain. A sentence of the Treasury record names the runway, or it is the only runway of the airport.</text>
+<line x1="24" y1="500" x2="74" y2="500" stroke="#EF6C00" stroke-width="2.4" stroke-dasharray="7 5"/>
+<text x="86" y="504" font-size="12" fill="#1A1A1A">MAY_FUND: a candidate. The airport has several runways and no sentence settles which.</text>
+<line x1="24" y1="522" x2="74" y2="522" stroke="#8A8A8A" stroke-width="1.8" stroke-dasharray="2 4"/>
+<path d="M44.0,517.0 L54.0,527.0 M44.0,527.0 L54.0,517.0" stroke="#8A8A8A" stroke-width="2" fill="none"/>
+<text x="86" y="526" font-size="12" fill="#1A1A1A">RULED_OUT: the sentence names another runway. This money did not go to the runway asked about.</text>
+<rect x="35" y="536" width="28" height="15" rx="7.5" fill="#B71C1C"/>
+<text x="49" y="547" font-size="9" font-weight="700" fill="#FFFFFF" text-anchor="middle">R1</text>
+<text x="86" y="548" font-size="12" fill="#1A1A1A">BECAUSE_OF: this box is evidence of the finding of that rule.</text>
+<text x="24" y="576" font-size="11" fill="#546E7A">Condition is the grade last reported in the FAA file of each cycle, not a checked truth. A finding is a reason to look, not a verdict.</text>
+<text x="24" y="592" font-size="11" fill="#546E7A">Sources: FAA NASR airport data, FAA airport grant histories, and USAspending.gov award records.</text>
+</svg>
