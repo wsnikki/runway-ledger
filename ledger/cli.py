@@ -63,6 +63,9 @@ def _parser() -> argparse.ArgumentParser:
 
     commands.add_parser("mcp", help="serve three read-only tools to an agent over MCP on stdin and stdout")
 
+    export_web = commands.add_parser("export-web", help="write the data files of the live page in docs/demo (reads the store, never changes it)")
+    export_web.add_argument("--out", type=Path, help="the folder to write data.json and numbers.json into (default: docs/demo)")
+
     for command in (build, check):
         command.add_argument("--classes", type=Path, default=paths.CLASSES, help="the classes file (default: ontology/classes.yaml)")
         command.add_argument("--rules", type=Path, default=paths.RULES, help="the rules file (default: ontology/rules.yaml)")
@@ -111,6 +114,14 @@ def main(argv: Optional[List[str]] = None) -> int:
             return why.flagged(args.store, args.rule, args.limit, fmt=args.format)
         if args.command == "agent-check":
             return agent.agent_check(args.store, args.relate)
+        if args.command == "export-web":
+            from ledger import export_web
+            try:
+                export_web.export_web(args.store, args.out or export_web.OUT)
+            except export_web.ExportError as error:
+                print("ledger: %s" % error, file=sys.stderr)
+                return 1
+            return 0
         if args.command == "evidence":
             from ledger import evidence
             return evidence.evidence(args.store, args.airport, args.runway)
