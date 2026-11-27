@@ -229,3 +229,29 @@ def test_a_sample_output_is_what_the_command_prints(name, command, real_store_is
 def test_the_verdict_line_in_the_readme_is_the_first_line_the_command_prints():
     first = read(SAMPLES / "why-FLO-01-19.txt").splitlines()[0]
     assert first.startswith("FLO 01/19: POOR") and first in read(README)
+
+
+# --- every link in a public document leads somewhere -----------------------------------------------
+
+LINK = re.compile(r"\]\(([^)\s]+)\)")
+
+
+def slug(heading: str) -> str:
+    """The anchor GitHub gives a heading: lower case, punctuation dropped, spaces to hyphens."""
+    kept = re.sub(r"[^\w\- ]", "", heading.strip().lower())
+    return kept.replace(" ", "-")
+
+
+@pytest.mark.parametrize("page", PUBLIC, ids=lambda page: str(page.relative_to(ROOT)))
+def test_every_link_in_a_public_document_leads_somewhere(page):
+    text = read(page)
+    anchors = {slug(line.lstrip("#")) for line in text.splitlines() if line.startswith("#")}
+    for target in LINK.findall(text):
+        if target.startswith(("http://", "https://")):
+            continue
+        if target.startswith("#"):
+            assert target[1:] in anchors, "%s links to a heading it does not have: %s" % (page.name, target)
+            continue
+        path = (page.parent / target.split("#")[0]).resolve()
+        assert path.exists(), "%s links to a file that is not there: %s" % (page.name, target)
+        assert ROOT in path.parents or path == ROOT, "%s links outside the repository: %s" % (page.name, target)
