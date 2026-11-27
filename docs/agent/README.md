@@ -5,7 +5,7 @@ Start with `AGENTS.md` at the top of the repository. This folder holds the rest.
 | File | What |
 |---|---|
 | `evidence-json.md` | The three JSON shapes, key by key. |
-| `session/` | One real agent session, unedited: the prompt, the key, the command, the transcript. |
+| `session/` | One real agent session: the prompt, the key, the command, the transcript as printed (less one line on account usage). |
 
 ## What the graph gives an agent
 

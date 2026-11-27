@@ -8,7 +8,7 @@
 | Tools it had | `Read`, `Grep`, `Glob` on the repository folder, and the three tools of `ledger mcp`: `which_runway`, `why_flagged`, `ruled_out` |
 | Tools it did not have | No shell, no internet, no user settings, no memory, no other MCP server |
 | Its folder | A fresh clone of this repository at commit `89c0cd9`, with a new virtual environment made as the README says, plus `prompt.txt`, `mcp.json` and `run.sh` from this folder. Not `key.md`. |
-| Runs | One. This is the first and only run. Nothing was changed after it. |
+| Runs | One. This is the first and only run. |
 
 ## Files
 
@@ -18,7 +18,7 @@
 | `key.md` | The right answers, written and committed before the run (commit `aa035f4`). |
 | `mcp.json` | The MCP configuration: it starts `ledger mcp`. |
 | `run.sh` | The exact command. |
-| `transcript.jsonl` | The whole session as Claude Code printed it (`--output-format stream-json`), byte for byte. 32 lines. |
+| `transcript.jsonl` | The session as Claude Code printed it (`--output-format stream-json`), 31 lines. One line (`rate_limit_event`), which showed the usage of the author's account, was removed, and nothing else. |
 
 To run it again, in the repository folder, with a token from `claude setup-token` in `CLAUDE_CODE_OAUTH_TOKEN`:
 
@@ -68,7 +68,7 @@ Tokens, as printed by the tool: 28,067 written to cache, 26,923 read from cache,
 | 4 | Money hidden in a state block grant | Right | Does not answer a flat "No": no grant names the airport, and block grant money cannot be ruled out. |
 | 5 | The text and the register disagree | Right | Says the record does not say which runway; the sentence names 16/34, which the register does not list. Gives the grades of the two candidates and keeps the lighting grant apart. It does not mention that 17/35 has the same length as the sentence gives. |
 
-Five of five on the point each question tests, with the one loose phrase noted in row 3. `AGENTS.md` and the tools were not changed after the run.
+Five of five on the point each question tests, with the one loose phrase noted in row 3. The tools were not changed after the run. One line of `AGENTS.md` was reworded afterwards (the last line under "Do not"); the transcript holds the file as the agent read it.
 
 ## What this does and does not show
 
@@ -79,5 +79,3 @@ Five of five on the point each question tests, with the one loose phrase noted i
   "with and without the graph" result is claimed here.
 - One run of five questions is not a measurement. Another run may differ.
 - Only Claude Code was used. No other agent harness was tried.
-- The transcript holds one line the tool adds about the use of the subscription
-  (`rate_limit_event`). It is left in because the file is unedited.

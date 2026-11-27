@@ -166,4 +166,4 @@ candidates (LNK 14/32, 17/35, 18/36) and no sentence that names a runway. Stop t
 - Do not write to the store. It is served read-only, and a write is refused.
 - Do not report a `MAY_FUND` link as money for a runway.
 - Do not turn "no grant found" into "no money" for an airport in a state block grant state.
-- Do not call a runway unsafe or closed because its grade is POOR.
+- Do not say a runway is closed, or cannot be used, because its grade is POOR.
