@@ -56,6 +56,13 @@ def _parser() -> argparse.ArgumentParser:
     agent = commands.add_parser("agent-check", help="ask one question through Relate's MCP server (needs the relate tool)")
     agent.add_argument("--relate", default="relate", help="the Relate command-line tool (default: relate on the PATH)")
 
+    evidence = commands.add_parser("evidence", help="one runway as JSON: the three link states, each quoted sentence, readings, findings")
+    evidence.add_argument("airport", help="airport code, for example APV or KAPV")
+    evidence.add_argument("runway", help="runway, for example 08/26")
+    evidence.add_argument("--json", action="store_true", help="JSON is the only form this command prints; the flag is accepted and changes nothing")
+
+    commands.add_parser("mcp", help="serve three read-only tools to an agent over MCP on stdin and stdout")
+
     for command in (build, check):
         command.add_argument("--classes", type=Path, default=paths.CLASSES, help="the classes file (default: ontology/classes.yaml)")
         command.add_argument("--rules", type=Path, default=paths.RULES, help="the rules file (default: ontology/rules.yaml)")
@@ -104,6 +111,12 @@ def main(argv: Optional[List[str]] = None) -> int:
             return why.flagged(args.store, args.rule, args.limit, fmt=args.format)
         if args.command == "agent-check":
             return agent.agent_check(args.store, args.relate)
+        if args.command == "evidence":
+            from ledger import evidence
+            return evidence.evidence(args.store, args.airport, args.runway)
+        if args.command == "mcp":
+            from ledger import mcp_server
+            return mcp_server.serve(args.store)
     except (build.BuildError, graph.StoreError, ontology.OntologyError, ask.QuestionError,
             nasr.NasrError, grants.GrantError, sources.SourceError, awards.AwardError, ValueError) as error:
         print("ledger: %s" % error, file=sys.stderr)
