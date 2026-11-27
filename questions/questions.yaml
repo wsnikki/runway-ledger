@@ -1,0 +1,25 @@
+# Runway Ledger: the competency questions.
+#
+# AUTHOR'S PART. Sangnan Wu writes the twelve questions herself, by hand, in plain English.
+# Nothing fills them in for her. Until she does, this list is empty and `ledger ask` says so.
+#
+# One entry per question:
+#
+#   - id: 1
+#     question: >-
+#       (the question in her own words)
+#     cypher: |
+#       MATCH ... RETURN ...
+#     expected: 0
+#     path: |
+#       MATCH p = ... RETURN p LIMIT 3
+#
+#   id        a number; `ledger ask 1` runs that question alone
+#   question  her words
+#   cypher    the query that answers it; it runs read-only
+#   expected  the answer she expects, after she has checked it against the FAA files:
+#             one value (expected: 375), one row (expected: {state: TX, runways: 74}),
+#             or rows in order (expected: [[TX, 74], [AK, 49]])
+#   path      optional; a query that returns paths, to show the walk behind the answer
+
+questions: []
