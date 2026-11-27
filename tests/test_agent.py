@@ -328,3 +328,32 @@ def test_the_worked_cypher_in_the_agents_file_runs_on_the_real_store():
     assert "RUNWAY 18/36" in second[0]["sentence"]
     assert len(third) == 1 and sorted(third[0]["candidates_only"]) == ["LNK 14/32", "LNK 17/35", "LNK 18/36"]
     assert third[0]["sentences_that_name_a_runway"] == 0
+
+
+# --- the published agent session ------------------------------------------------------------------
+
+SESSION = ROOT / "docs" / "agent" / "session"
+
+
+def test_the_published_transcript_is_what_the_session_notes_say():
+    lines = [json.loads(line) for line in (SESSION / "transcript.jsonl").read_text(encoding="utf-8").splitlines()]
+    start = [line for line in lines if line.get("type") == "system" and line.get("subtype") == "init"][0]
+    assert start["model"] == "claude-haiku-5-5"
+    assert sorted(start["tools"]) == ["Glob", "Grep", "Read", "mcp__runway-ledger__ruled_out",
+                                      "mcp__runway-ledger__which_runway", "mcp__runway-ledger__why_flagged"]
+    calls = [part["name"] for line in lines if line.get("type") == "assistant"
+             for part in line["message"]["content"] if part["type"] == "tool_use"]
+    assert calls[0] == "Read" and len(calls) == 8
+    end = [line for line in lines if line.get("type") == "result"][0]
+    notes = (SESSION / "README.md").read_text(encoding="utf-8")
+    for paragraph in end["result"].split("\n"):
+        assert "> " + paragraph in notes or not paragraph
+    assert "claude-haiku-5-5" in notes and "claude-haiku-5-5" in (ROOT / ".env.example").read_text(encoding="utf-8")
+
+
+def test_the_session_files_hold_no_home_folder_and_no_token():
+    for path in SESSION.iterdir():
+        text = path.read_text(encoding="utf-8")
+        assert "/Users/" not in text and "/home/" not in text, path.name
+        assert "sk-ant" not in text, path.name
+    assert json.loads((SESSION / "mcp.json").read_text())["mcpServers"]["runway-ledger"]["args"] == ["mcp"]
