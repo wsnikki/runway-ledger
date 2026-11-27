@@ -8,7 +8,11 @@ build/
 dist/
 
 # Raw FAA downloads. "ledger build" fetches them again.
+# (data/usaspending-awards.jsonl and data/state-block-grant-states.yaml are committed.)
 data/raw/
+
+# A store that `ledger build` is still writing. It is moved over runway-ledger.rl when done.
+*.building.rl
 
 # Project-local tools (the Relate command-line tool, when installed for agent mode)
 .tools/

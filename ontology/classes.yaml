@@ -5,8 +5,9 @@
 # `ledger check` lists that class as "no definition yet".
 #
 # Everything else in this file is machinery: the graph label, how the key is made, and where
-# the data comes from. `ledger build` and `ledger check` copy this file into the graph as
-# Class nodes and CAN_LINK links, so the ontology lives in the same store as the data.
+# the data comes from. `ledger build` copies this file into the graph: each class becomes a
+# Class node that holds its definition, and the links at the end become the Relate graph type,
+# so the engine itself refuses a link between the wrong kinds of node.
 
 classes:
   - label: Sponsor
@@ -78,30 +79,81 @@ classes:
   - label: Finding
     name: Finding
     key: the rule number, then ':', then the key of the thing it is about, then '@', then the data cycle
-    source: written by `ledger check` each time a rule is broken
+    source: written by `ledger build` each time a rule flags something (the Cypher is on the Rule node)
     definition: ""
 
-# The links the data may hold. `ledger check` reports any link in the store that is not listed here.
+  - label: Owner
+    name: Owner
+    key: the distinctive words of the owner's name on the FAA record, then '|', then the state code
+    source: derived in the graph by rule V5, where two Sponsor spellings meet at one airport
+    definition: ""
+
+  - label: FiscalYear
+    name: Fiscal Year
+    key: FY and the year, for example FY2026
+    source: one per FAA grant workbook loaded
+    definition: ""
+
+  - label: AwardRecord
+    name: Award Record
+    key: the USAspending record ID, for example ASST_NON_33500240452026_069
+    source: USAspending.gov, looked up by Award ID; the copy used is data/usaspending-awards.jsonl
+    definition: ""
+
+  - label: Mention
+    name: Mention
+    key: the record ID, then '#', then the position of the sentence in the record
+    source: one sentence of an award record that names a runway by number, quoted as written
+    definition: ""
+
+  - label: SourceFile
+    name: Source File
+    key: the file name
+    source: each file that `ledger build` read, with its address, checksum and fetch time
+    definition: ""
+
+# The links the data may hold. `ledger build` turns this list into the Relate graph type.
+# Relate 1.3.0 keeps one pair of ends per link type. A type listed once is checked at both
+# ends by the engine. A type listed with several pairs (ABOUT, BECAUSE_OF, FROM_FILE) is checked
+# by the engine at the end the pairs share, and `ledger check` verifies the other end.
 links:
   - {from: Sponsor, type: OWNS, to: Airport}
   - {from: Sponsor, type: RECEIVED, to: Grant}
+  - {from: Sponsor, type: SAME_AS, to: Owner}
+  - {from: Sponsor, type: MAY_BE_SAME, to: Owner}
   - {from: Airport, type: IN_STATE, to: State}
   - {from: Airport, type: HAS_RUNWAY, to: Runway}
   - {from: Runway, type: HAS_READING, to: ConditionReading}
   - {from: ConditionReading, type: IN_CYCLE, to: DataCycle}
   - {from: ConditionReading, type: NEXT, to: ConditionReading}
-  - {from: DataCycle, type: NEXT, to: DataCycle}
+  - {from: DataCycle, type: NEXT_CYCLE, to: DataCycle}
+  - {from: DataCycle, type: FROM_FILE, to: SourceFile}
+  - {from: FiscalYear, type: FROM_FILE, to: SourceFile}
+  - {from: AwardRecord, type: FROM_FILE, to: SourceFile}
+  - {from: Grant, type: IN_YEAR, to: FiscalYear}
   - {from: Grant, type: FOR_AIRPORT, to: Airport}
+  - {from: Grant, type: FOR_STATE, to: State}
   - {from: Grant, type: HAS_ITEM, to: WorkItem}
+  - {from: Grant, type: DESCRIBED_BY, to: AwardRecord}
+  - {from: AwardRecord, type: HAS_MENTION, to: Mention}
+  - {from: AwardRecord, type: NAMES_AIRPORT, to: Airport}
+  - {from: Mention, type: NAMES, to: Runway}
   - {from: WorkItem, type: OF_TYPE, to: WorkType}
   - {from: WorkItem, type: ON_ASSET, to: AssetType}
-  - {from: WorkItem, type: FUNDS, to: Runway}
+  - {from: WorkItem, type: EVIDENCED_BY, to: Mention}
   - {from: WorkItem, type: MAY_FUND, to: Runway}
-  - {from: Finding, type: BREAKS, to: Rule}
+  - {from: WorkItem, type: FUNDS, to: Runway}
+  - {from: WorkItem, type: RULED_OUT, to: Runway}
+  - {from: Rule, type: APPLIES_TO, to: Class}
+  - {from: Finding, type: FROM_RULE, to: Rule}
   - {from: Finding, type: ABOUT, to: Runway}
+  - {from: Finding, type: ABOUT, to: Airport}
   - {from: Finding, type: ABOUT, to: Sponsor}
   - {from: Finding, type: BECAUSE_OF, to: ConditionReading}
   - {from: Finding, type: BECAUSE_OF, to: Grant}
   - {from: Finding, type: BECAUSE_OF, to: WorkItem}
+  - {from: Finding, type: BECAUSE_OF, to: Mention}
   - {from: Finding, type: BECAUSE_OF, to: Runway}
+  - {from: Finding, type: BECAUSE_OF, to: Airport}
+  - {from: Finding, type: BECAUSE_OF, to: State}
   - {from: Finding, type: BECAUSE_OF, to: Finding}

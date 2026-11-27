@@ -2,6 +2,10 @@
 
 The class definitions are the author's own words. This module never writes one: an empty
 `definition` in ontology/classes.yaml stays empty in the graph and is reported as missing.
+
+The allowed links become a Relate graph type (ledger/graph.py), so the engine refuses a wrong
+link. The rules become Rule nodes that hold their own Cypher, so the graph can re-derive its
+verdicts and findings without this package (ledger/derive.py).
 """
 
 from __future__ import annotations
@@ -14,18 +18,22 @@ import yaml
 
 from ledger import graph
 
-# The closing lines every rule shares. The rule itself binds subject, evidence, at and detail.
+# The closing lines every finding rule shares. The rule itself binds subject, evidence, at and detail.
 RULE_TAIL = """WITH subject, evidence, at, detail
 MATCH (rule:Rule {key: $rule})
 CREATE (f:Finding {key: $rule + ':' + subject.key + '@' + at, name: $rule + ' ' + subject.name + ' at ' + at,
-                   rule: $rule, at: at, detail: detail})
-CREATE (f)-[:BREAKS]->(rule)
+                   at: at, detail: detail})
+CREATE (f)-[:FROM_RULE]->(rule)
 CREATE (f)-[:ABOUT]->(subject)
 FOREACH (e IN evidence | CREATE (f)-[:BECAUSE_OF]->(e))
 """
 
-# Links that describe the ontology itself, not the data.
-META_LINKS = ("IS_A", "CAN_LINK", "APPLIES_TO")
+# The same rule, read only: what it would find, without writing anything. Used by `ledger check`.
+READ_TAIL = """RETURN subject.key AS subject, at, detail, [e IN evidence | e.key] AS evidence
+"""
+
+VERDICT = "verdict"
+FINDING = "finding"
 
 
 class OntologyError(Exception):
@@ -65,7 +73,8 @@ def load_classes(path: Path) -> Tuple[List[Dict[str, object]], List[Dict[str, st
     links = []
     for entry in data.get("links") or []:
         link = {name: str(entry.get(name, "")) for name in ("from", "type", "to")}
-        if link["from"] not in labels or link["to"] not in labels:
+        # A Rule points at the Class it is about, so Class may be the end of a link.
+        if link["from"] not in labels | {"Class"} or link["to"] not in labels | {"Class"}:
             raise OntologyError("%s: link %s uses a class that is not listed" % (path, link))
         if not re.match(r"^[A-Z_]+$", link["type"]):
             raise OntologyError("%s: link type '%s' must be capitals and underscores" % (path, link["type"]))
@@ -73,31 +82,38 @@ def load_classes(path: Path) -> Tuple[List[Dict[str, object]], List[Dict[str, st
     return classes, links
 
 
-def load_rules(path: Path) -> List[Dict[str, str]]:
+def load_rules(path: Path) -> List[Dict[str, object]]:
+    """The verdicts (V1, V2, ...) and then the finding rules (R1, R2, ...), in the order they run."""
     data = _read(path)
-    rules = []
+    rules: List[Dict[str, object]] = []
     seen = set()
-    for entry in data.get("rules") or []:
-        key = str(entry.get("id", ""))
-        if not re.match(r"^R\d+$", key) or key in seen:
-            raise OntologyError("%s: rule id '%s' must be R and a number, used once" % (path, key))
-        seen.add(key)
-        body = str(entry.get("cypher") or "").strip()
-        if not body:
-            raise OntologyError("%s: rule %s has no cypher" % (path, key))
-        rules.append({
-            "key": key,
-            "slug": str(entry.get("name") or key),
-            "name": "%s %s" % (key, entry.get("name") or ""),
-            "title": " ".join(str(entry.get("title") or "").split()),
-            "says": " ".join(str(entry.get("says") or "").split()),
-            "about": str(entry.get("about") or ""),
-            "cypher": body + "\n" + RULE_TAIL,
-        })
+    for section, kind, letter in (("verdicts", VERDICT, "V"), ("rules", FINDING, "R")):
+        for entry in data.get(section) or []:
+            key = str(entry.get("id", ""))
+            if not re.match(r"^%s\d+$" % letter, key) or key in seen:
+                raise OntologyError("%s: id '%s' must be %s and a number, used once" % (path, key, letter))
+            seen.add(key)
+            body = str(entry.get("cypher") or "").strip()
+            if not body:
+                raise OntologyError("%s: %s has no cypher" % (path, key))
+            rules.append({
+                "key": key,
+                "kind": kind,
+                "order": len(rules) + 1,
+                "slug": str(entry.get("name") or key),
+                "name": "%s %s" % (key, entry.get("name") or ""),
+                "title": " ".join(str(entry.get("title") or "").split()),
+                "says": " ".join(str(entry.get("says") or "").split()),
+                "about": str(entry.get("about") or ""),
+                # `match` is the rule as written. `cypher` is what runs: a finding rule gets the
+                # shared closing lines that write the Finding.
+                "match": body + "\n",
+                "cypher": body + "\n" + (RULE_TAIL if kind == FINDING else ""),
+            })
     return rules
 
 
-def sync(db, classes: List[Dict[str, object]], links: List[Dict[str, str]], rules: List[Dict[str, str]]) -> None:
+def sync(db, classes: List[Dict[str, object]], rules: List[Dict[str, object]]) -> None:
     """Make the Class and Rule nodes of the store match the YAML files."""
     labels = [entry["label"] for entry in classes]
     db.execute("MATCH (c:Class) WHERE NOT c.key IN $labels DETACH DELETE c", {"labels": labels})
@@ -107,58 +123,48 @@ def sync(db, classes: List[Dict[str, object]], links: List[Dict[str, str]], rule
         "c.definition = r.definition",
         {"rows": classes},
     )
-    db.execute("MATCH (:Class)-[l:CAN_LINK]->(:Class) DELETE l")
-    db.execute(
-        "UNWIND $rows AS r MATCH (a:Class {key: r.from}), (b:Class {key: r.to}) "
-        "CREATE (a)-[:CAN_LINK {type: r.type}]->(b)",
-        {"rows": links},
-    )
     db.execute("MATCH (r:Rule) WHERE NOT r.key IN $keys DETACH DELETE r", {"keys": [rule["key"] for rule in rules]})
     db.execute(
         "UNWIND $rows AS r MERGE (x:Rule {key: r.key}) "
-        "SET x.name = r.name, x.slug = r.slug, x.title = r.title, x.says = r.says, x.cypher = r.cypher",
+        "SET x.name = r.name, x.slug = r.slug, x.title = r.title, x.says = r.says, x.kind = r.kind, "
+        "x.order = r.order, x.match = r.match, x.cypher = r.cypher",
         {"rows": rules},
     )
     db.execute("MATCH (:Rule)-[l:APPLIES_TO]->(:Class) DELETE l")
     db.execute(
         "UNWIND $rows AS r MATCH (x:Rule {key: r.key}), (c:Class {key: r.about}) CREATE (x)-[:APPLIES_TO]->(c)",
-        {"rows": rules},
+        {"rows": [rule for rule in rules if rule["about"]]},
     )
     db.flush()
-    link_instances(db, labels)
 
 
-def link_instances(db, labels: List[str]) -> None:
-    """Give every node an IS_A link to its Class node, in batches."""
-    for label in labels:
-        query = (
-            "MATCH (c:Class {key: $label}) "
-            "MATCH (n:%s) WHERE NOT EXISTS { (n)-[:IS_A]->(c) } "
-            "WITH c, n LIMIT %d "
-            "CREATE (n)-[:IS_A]->(c) "
-            "RETURN count(*) AS made" % (label, graph.BATCH)
-        )
-        while graph.one(db, query, {"label": label}):
-            db.flush()
-
-
-def undeclared_links(db) -> List[Dict[str, object]]:
-    """Kinds of link found in the data that ontology/classes.yaml does not list."""
-    return graph.rows(
+def link_kinds(db) -> List[Dict[str, object]]:
+    """Every kind of link in the data: from which label, which type, to which label, how many."""
+    return [dict(row) for row in graph.rows(
         db,
-        "MATCH (a)-[r]->(b) WHERE NOT type(r) IN $meta "
-        "WITH labels(a)[0] AS from, type(r) AS type, labels(b)[0] AS to, count(*) AS links "
-        "OPTIONAL MATCH (:Class {key: from})-[l:CAN_LINK {type: type}]->(:Class {key: to}) "
-        "RETURN from, type, to, links, l IS NOT NULL AS declared ORDER BY from, type, to",
-        {"meta": list(META_LINKS)},
-    )
+        "MATCH (a)-[r]->(b) "
+        "RETURN labels(a)[0] AS from, type(r) AS type, labels(b)[0] AS to, count(*) AS links "
+        "ORDER BY from, type, to",
+    )]
 
 
-def class_report(db) -> List[Dict[str, object]]:
-    """Each class, how many nodes it has, and whether the author has defined it."""
-    return graph.rows(
-        db,
-        "MATCH (c:Class) "
-        "RETURN c.key AS label, c.name AS name, c.definition AS definition, "
-        "COUNT { (c)<-[:IS_A]-() } AS instances ORDER BY c.name",
-    )
+def audit_links(db, links: List[Dict[str, str]]) -> Dict[str, object]:
+    """Compare the links in the data with the links ontology/classes.yaml allows."""
+    allowed = {(link["from"], link["type"], link["to"]) for link in links}
+    found = link_kinds(db)
+    undeclared = [row for row in found if (row["from"], row["type"], row["to"]) not in allowed]
+    return {"kinds": len(found), "undeclared": undeclared}
+
+
+def class_report(db, classes: List[Dict[str, object]]) -> List[Dict[str, object]]:
+    """Each class of the YAML file: how many nodes it has in the store, whether the author has
+    defined it, and whether the store holds the same definition as the file."""
+    counts = {row["label"]: row["n"] for row in graph.rows(db, "MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n")}
+    stored = {row["label"]: row["definition"] for row in graph.rows(
+        db, "MATCH (c:Class) RETURN c.key AS label, c.definition AS definition")}
+    return [{
+        "label": entry["label"], "name": entry["name"], "definition": entry["definition"],
+        "instances": counts.get(entry["label"], 0),
+        "in_store": entry["label"] in stored,
+        "store_matches_file": stored.get(entry["label"]) == entry["definition"],
+    } for entry in sorted(classes, key=lambda entry: entry["name"])]

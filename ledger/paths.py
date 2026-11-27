@@ -6,6 +6,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 STORE = ROOT / "runway-ledger.rl"
 RAW = ROOT / "data" / "raw"
+AWARDS = ROOT / "data" / "usaspending-awards.jsonl"
+BLOCK_GRANT_STATES = ROOT / "data" / "state-block-grant-states.yaml"
 CLASSES = ROOT / "ontology" / "classes.yaml"
 RULES = ROOT / "ontology" / "rules.yaml"
 QUESTIONS = ROOT / "questions" / "questions.yaml"
