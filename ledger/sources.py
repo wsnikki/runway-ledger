@@ -3,14 +3,17 @@
 Two sources, both published by the US Federal Aviation Administration (FAA):
 
 * NASR 28-day subscription, airport CSV set. One zip per data cycle.
-* Airport Improvement Program (AIP) grant histories. One Excel file per fiscal year.
+* FAA airport grant histories (AIP and the infrastructure-law programmes in the same file).
+  One Excel file per fiscal year.
 
 Downloads are kept in ``data/raw`` and reused. Nothing here needs a key.
+The third source, USAspending.gov award records, is in ``ledger/awards.py``.
 """
 
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import io
 import re
 import struct
@@ -18,7 +21,7 @@ import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 NASR_INDEX = "https://www.faa.gov/air_traffic/flight_info/aeronav/aero_data/NASR_Subscription/"
 APT_CSV_URL = "https://nfdc.faa.gov/webContent/28DaySub/extra/{stamp}_APT_CSV.zip"
@@ -36,10 +39,10 @@ GRANT_URLS = {
 DEFAULT_CYCLES = ("2024-10-31", "2025-11-27", "2026-10-29", "2026-11-26")
 DEFAULT_YEARS = (2024, 2025, 2026)
 
-# The only files of the airport set that the ledger reads.
-APT_MEMBERS = ("APT_BASE.csv", "APT_RWY.csv", "APT_CON.csv")
+# The only files of the airport set that the ledger reads. APT_RMK holds the inspector's remarks.
+APT_MEMBERS = ("APT_BASE.csv", "APT_RWY.csv", "APT_CON.csv", "APT_RMK.csv")
 
-USER_AGENT = "runway-ledger/0.1 (open data research; Python urllib)"
+USER_AGENT = "runway-ledger/0.2 (open data research; Python urllib)"
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
@@ -157,7 +160,7 @@ def fetch_cycle_from_full_archive(cycle: str, dest: Path) -> Path:
 
     The full archive is about 250 MB. It holds ``CSV_Data/<stamp>_CSV.zip``, stored without
     compression, and that inner zip holds the same APT_*.csv files as the small airport set.
-    Range requests fetch only the three files the ledger reads (a few MB).
+    Range requests fetch only the four files the ledger reads (a few MB).
     """
     url = full_archive_url(cycle)
     inner_name = "CSV_Data/%s_CSV.zip" % cycle_stamp(cycle)
@@ -235,6 +238,20 @@ def fetch_grants(year: int, raw_dir: Path, offline: bool = False) -> Tuple[Path,
         url = fallback
         download(url, dest)
     return dest, "downloaded %s" % url
+
+
+def file_facts(path: Path) -> Dict[str, object]:
+    """What a SourceFile node says about one file on disk: its checksum, size and fetch time.
+
+    The fetch time is the time the file was last written on this machine, in UTC."""
+    path = Path(path)
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    stat = path.stat()
+    fetched = dt.datetime.fromtimestamp(stat.st_mtime, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return {"sha256": digest.hexdigest(), "bytes": stat.st_size, "fetched": fetched}
 
 
 def parse_cycles(text: Optional[str]) -> List[str]:

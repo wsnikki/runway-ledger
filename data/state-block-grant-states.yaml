@@ -1,0 +1,24 @@
+# The states in the FAA State Block Grant Program.
+#
+# In these states the FAA pays airport grants for nonprimary airports to the state, and the
+# state chooses the projects. The FAA grant file then names the state, not the airport.
+#
+# Source: https://www.faa.gov/airports/aip/state_block , section "Participating States".
+# Read on 27 November 2026. The page says "Last updated: Wednesday, September 30, 2026".
+# The FAA words: "States that participate in the State Block Grant Program (SBGP) assume
+# administrative responsibility and associated program implementation for administering
+# Airport Improvement Program (AIP) grants at nonprimary airports."
+
+source: https://www.faa.gov/airports/aip/state_block
+read_on: 2026-11-27
+states:
+  - {code: GA, name: Georgia}
+  - {code: IL, name: Illinois}
+  - {code: MI, name: Michigan}
+  - {code: MO, name: Missouri}
+  - {code: NH, name: New Hampshire}
+  - {code: NC, name: North Carolina}
+  - {code: PA, name: Pennsylvania}
+  - {code: TN, name: Tennessee}
+  - {code: TX, name: Texas}
+  - {code: WI, name: Wisconsin}
