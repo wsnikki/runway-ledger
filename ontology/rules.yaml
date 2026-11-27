@@ -181,7 +181,7 @@ rules:
       WITH w, d, c, a, collect(DISTINCT i) AS items, collect(DISTINCT g) AS grants,
            collect(DISTINCT m) AS sentences, collect(DISTINCT fu.basis) AS bases,
            min(g.award_date) AS first_award, max(g.total_usd) AS largest,
-           collect(DISTINCT record.design_only) AS design
+           collect(DISTINCT record.design_only) AS design, collect(DISTINCT g.block_grant) AS block
       WITH w AS subject, [d] + items + grants + sentences AS evidence, c.key AS at,
            d.grade + ' on ' + c.key + '. The Treasury record names this runway: ' +
            toString(size(items)) + ' runway surface work item(s) in ' + toString(size(grants)) +
@@ -189,7 +189,10 @@ rules:
            CASE WHEN design = [true] THEN ' Likely design or one phase: the record speaks only of design.'
                 WHEN largest < 300000 THEN ' Likely design or one phase: no grant is above $300,000.'
                 ELSE ' The work may be unfinished, or the grade may not be updated yet.' END +
-           CASE WHEN 'item sentence' IN bases THEN '' ELSE ' The match rests on the grant text, not on a sentence of the work item itself.' END +
+           CASE WHEN 'item sentence' IN bases THEN ''
+                WHEN block = [true]
+                THEN ' This is a state block grant: the FAA grant file names no airport, and the Treasury record names this airport and this runway.'
+                ELSE ' The match rests on the grant text, not on a sentence of the work item itself.' END +
            ' This runway is ' + w.role + '.' +
            CASE WHEN w.part_paved THEN ' It is paved in part only (' + w.surface + ').' ELSE '' END AS detail
 

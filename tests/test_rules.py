@@ -153,7 +153,7 @@ def test_r2_the_record_names_this_runway(db):
     # A record that speaks only of design is said to be design.
     assert "Likely design or one phase: the record speaks only of design." in found["ONE 18/36"]
     # A runway named inside a state block grant rests on the grant text, and says so.
-    assert "The match rests on the grant text" in found["BLN 16/34"]
+    assert "This is a state block grant: the FAA grant file names no airport" in found["BLN 16/34"]
 
 
 def test_r3_still_unknown(db):

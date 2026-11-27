@@ -141,7 +141,7 @@ def test_why_full_shows_every_grant_the_evidence_and_the_sources(store):
     assert "FUNDS this runway. Certain: the record's sentence for this work names it" in text
     assert "FUNDS this runway. It is the only runway of the airport. That is an inference from the register" in text
     assert "No Treasury record was found for this grant." in text
-    assert 'phase: "THIS GRANT FUNDS PHASE 1, WHICH CONSISTS OF DESIGN."' in text
+    assert 'the record on what the grant pays for: "THIS GRANT FUNDS PHASE 1, WHICH CONSISTS OF DESIGN."' in text
     assert "paid from: entitlement $500,000" in text
     assert "Not counted as runways: H1" in text
     assert "2026-11-26  POOR         fell, latest cycle, airport inspected 2026-11-10" in text
@@ -199,7 +199,8 @@ def test_why_shows_a_block_grant_that_names_this_runway(store):
     code, text = run(why.why, store, "BLN", "16/34")
     assert code == 0
     assert "3-98-SBGP-002-2026" in text and "(state block grant)" in text
-    assert "FUNDS this runway. Certain, on a weaker basis: another sentence of the record names it" in text
+    assert ("FUNDS this runway, on the basis 'grant text': the FAA grant file names no airport, "
+            "and the Treasury record names this airport and this runway") in text
     assert "RUNWAY 16/34" in text
 
 

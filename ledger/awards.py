@@ -7,7 +7,7 @@ written in sentences: "THIS PROJECT REHABILITATES 6,502 FEET OF EXISTING PAVED R
 How the two join: the FAA grant number without its hyphens is the record's Award ID
 (3-35-0024-045-2026 -> 33500240452026). Records are fetched by that ID, 50 at a time, from the
 public API. No key and no account. The records are never filtered by assistance listing: the
-listing number changed between fiscal years (20.106, then 20.116 and 20.117), and a filter on
+listing number changed between fiscal years (20.106, then 20.116, 20.117 and 20.118), and a filter on
 one of them silently loses a whole year.
 
 Which records: one for every grant that holds a runway work item, and one for every state

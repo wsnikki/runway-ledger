@@ -362,12 +362,15 @@ def _money(amount: Optional[int]) -> str:
     return "$" + format(amount, ",d") if amount is not None else "amount not given"
 
 
-def _state_text(item: Dict[str, object]) -> str:
+def _state_text(item: Dict[str, object], block_grant: bool = False) -> str:
     state = item["state"]
     if state == "FUNDS":
         basis = item["basis"]
         if basis == "item sentence":
             return "FUNDS this runway. Certain: the record's sentence for this work names it"
+        if basis == "grant text" and block_grant:
+            return ("FUNDS this runway, on the basis 'grant text': the FAA grant file names no airport, "
+                    "and the Treasury record names this airport and this runway")
         if basis == "grant text":
             return "FUNDS this runway. Certain, on a weaker basis: another sentence of the record names it"
         return ("FUNDS this runway. It is the only runway of the airport. That is an inference from the "
@@ -386,12 +389,12 @@ def _quote_lines(item: Dict[str, object], grant: Dict[str, object]) -> List[str]
     for quote in item["quotes"]:
         lines.append('"%s."' % quote["quote"])
         notes = []
-        if quote["basis"] == "grant text":
+        if quote["basis"] == "grant text" and not grant["block_grant"]:
             notes.append("matched by the grant text, not by a sentence of this work item")
         if quote["unmatched"]:
             notes.append("names %s, which the register does not list" % ", ".join(quote["unmatched"]))
         if quote["phase"] and quote["phase"] != quote["quote"]:
-            notes.append('phase: "%s."' % quote["phase"])
+            notes.append('the record on what the grant pays for: "%s."' % quote["phase"])
         if notes:
             lines.append("(%s)" % "; ".join(notes))
     if item["on_runway"] and not item["quotes"]:
@@ -501,7 +504,7 @@ def print_why(found: Dict[str, object], say: Callable[[str], None] = print, full
             if not full and item["state"] == "NONE":
                 continue
             say("        %d. %s" % (item["position"], item["text"]))
-            say("           %s" % _state_text(item))
+            say("           %s" % _state_text(item, grant["block_grant"]))
             for line in _quote_lines(item, grant):
                 say("           %s" % line)
     hidden = len(grants) - len(shown)
