@@ -1,0 +1,30 @@
+# Test fixture. These are not the author's questions. They only exercise `ledger ask`
+# against the small invented world of tests/conftest.py.
+
+questions:
+  - id: 1
+    question: How many runways are listed in the latest cycle?
+    cypher: |
+      MATCH (:DataCycle {latest: true})<-[:IN_CYCLE]-(:ConditionReading)<-[:HAS_READING]-(w:Runway)
+      RETURN count(w) AS runways
+    expected: 10
+    path: |
+      MATCH p = (:Airport {arpt_id: 'ONE'})-[:HAS_RUNWAY]->(:Runway {rwy_id: '18/36'})-[:HAS_READING]->(:ConditionReading)-[:IN_CYCLE]->(:DataCycle {latest: true})
+      RETURN p
+
+  - id: 2
+    question: Which airports have a paved runway last reported POOR or FAILED, and how many?
+    cypher: |
+      MATCH (:DataCycle {latest: true})<-[:IN_CYCLE]-(d:ConditionReading)<-[:HAS_READING]-(w:Runway {paved: true})<-[:HAS_RUNWAY]-(a:Airport)
+      WHERE d.grade IN ['POOR', 'FAILED']
+      RETURN a.arpt_id AS airport, count(w) AS runways ORDER BY airport
+    expected: [[NIL, 2], [ONE, 1], [TWO, 1]]
+
+  - id: 3
+    question: A question whose expected answer is wrong on purpose.
+    cypher: RETURN 1 AS one
+    expected: 2
+
+  - id: 4
+    question: A question with no expected answer yet.
+    cypher: MATCH (c:DataCycle) RETURN c.key AS cycle ORDER BY cycle

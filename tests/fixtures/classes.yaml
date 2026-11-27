@@ -1,0 +1,41 @@
+# Test fixture. Not the real ontology file: the real one is ontology/classes.yaml, and its
+# definitions are the author's to write. Here two classes carry a made-up definition and the
+# rest are empty, so the tests can see both cases reported.
+
+classes:
+  - {label: Sponsor, name: Sponsor, key: test, source: test, definition: ""}
+  - {label: Airport, name: Airport, key: test, source: test, definition: "A made-up definition used only by the tests."}
+  - {label: State, name: State, key: test, source: test, definition: ""}
+  - {label: Runway, name: Runway, key: test, source: test, definition: "Another made-up definition used only by the tests."}
+  - {label: ConditionReading, name: Condition Reading, key: test, source: test, definition: ""}
+  - {label: DataCycle, name: Data Cycle, key: test, source: test, definition: ""}
+  - {label: Grant, name: Grant, key: test, source: test, definition: ""}
+  - {label: WorkItem, name: Work Item, key: test, source: test, definition: ""}
+  - {label: WorkType, name: Work Type, key: test, source: test, definition: ""}
+  - {label: AssetType, name: Asset Type, key: test, source: test, definition: ""}
+  - {label: Rule, name: Rule, key: test, source: test, definition: ""}
+  - {label: Finding, name: Finding, key: test, source: test, definition: ""}
+
+links:
+  - {from: Sponsor, type: OWNS, to: Airport}
+  - {from: Sponsor, type: RECEIVED, to: Grant}
+  - {from: Airport, type: IN_STATE, to: State}
+  - {from: Airport, type: HAS_RUNWAY, to: Runway}
+  - {from: Runway, type: HAS_READING, to: ConditionReading}
+  - {from: ConditionReading, type: IN_CYCLE, to: DataCycle}
+  - {from: ConditionReading, type: NEXT, to: ConditionReading}
+  - {from: DataCycle, type: NEXT, to: DataCycle}
+  - {from: Grant, type: FOR_AIRPORT, to: Airport}
+  - {from: Grant, type: HAS_ITEM, to: WorkItem}
+  - {from: WorkItem, type: OF_TYPE, to: WorkType}
+  - {from: WorkItem, type: ON_ASSET, to: AssetType}
+  - {from: WorkItem, type: FUNDS, to: Runway}
+  # MAY_FUND is left out on purpose: the tests expect `ledger check` to report it as not listed.
+  - {from: Finding, type: BREAKS, to: Rule}
+  - {from: Finding, type: ABOUT, to: Runway}
+  - {from: Finding, type: ABOUT, to: Sponsor}
+  - {from: Finding, type: BECAUSE_OF, to: ConditionReading}
+  - {from: Finding, type: BECAUSE_OF, to: Grant}
+  - {from: Finding, type: BECAUSE_OF, to: WorkItem}
+  - {from: Finding, type: BECAUSE_OF, to: Runway}
+  - {from: Finding, type: BECAUSE_OF, to: Finding}
