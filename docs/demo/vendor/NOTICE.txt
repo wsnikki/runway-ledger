@@ -1,0 +1,13 @@
+The files in this folder are the Relate graph engine, built for the browser.
+They are not part of Runway Ledger and were not changed.
+
+Package   @relate/relate-wasm 1.3.0, from the npm registry
+Source    https://github.com/relatedb/relate
+Licence   Apache License 2.0. The full text is in the file LICENSE in this folder.
+
+Files     relate.js
+          relate_bg.wasm
+          snippets/relate-wasm-19215b5d5f97ddd6/js/opfs.js
+
+They are kept here so that the page works with no install and no network beyond its own
+folder: from GitHub Pages, or from `python -m http.server -d docs/demo`.
