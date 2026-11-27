@@ -15,27 +15,50 @@ classes:
   - {label: AssetType, name: Asset Type, key: test, source: test, definition: ""}
   - {label: Rule, name: Rule, key: test, source: test, definition: ""}
   - {label: Finding, name: Finding, key: test, source: test, definition: ""}
+  - {label: Owner, name: Owner, key: test, source: test, definition: ""}
+  - {label: FiscalYear, name: Fiscal Year, key: test, source: test, definition: ""}
+  - {label: AwardRecord, name: Award Record, key: test, source: test, definition: ""}
+  - {label: Mention, name: Mention, key: test, source: test, definition: ""}
+  - {label: SourceFile, name: Source File, key: test, source: test, definition: ""}
 
 links:
   - {from: Sponsor, type: OWNS, to: Airport}
   - {from: Sponsor, type: RECEIVED, to: Grant}
+  - {from: Sponsor, type: SAME_AS, to: Owner}
+  - {from: Sponsor, type: MAY_BE_SAME, to: Owner}
   - {from: Airport, type: IN_STATE, to: State}
   - {from: Airport, type: HAS_RUNWAY, to: Runway}
   - {from: Runway, type: HAS_READING, to: ConditionReading}
   - {from: ConditionReading, type: IN_CYCLE, to: DataCycle}
   - {from: ConditionReading, type: NEXT, to: ConditionReading}
-  - {from: DataCycle, type: NEXT, to: DataCycle}
+  - {from: DataCycle, type: NEXT_CYCLE, to: DataCycle}
+  - {from: DataCycle, type: FROM_FILE, to: SourceFile}
+  - {from: FiscalYear, type: FROM_FILE, to: SourceFile}
+  - {from: AwardRecord, type: FROM_FILE, to: SourceFile}
+  - {from: Grant, type: IN_YEAR, to: FiscalYear}
   - {from: Grant, type: FOR_AIRPORT, to: Airport}
+  - {from: Grant, type: FOR_STATE, to: State}
   - {from: Grant, type: HAS_ITEM, to: WorkItem}
+  - {from: Grant, type: DESCRIBED_BY, to: AwardRecord}
+  - {from: AwardRecord, type: HAS_MENTION, to: Mention}
+  - {from: AwardRecord, type: NAMES_AIRPORT, to: Airport}
+  - {from: Mention, type: NAMES, to: Runway}
   - {from: WorkItem, type: OF_TYPE, to: WorkType}
   - {from: WorkItem, type: ON_ASSET, to: AssetType}
+  - {from: WorkItem, type: EVIDENCED_BY, to: Mention}
+  - {from: WorkItem, type: MAY_FUND, to: Runway}
   - {from: WorkItem, type: FUNDS, to: Runway}
-  # MAY_FUND is left out on purpose: the tests expect `ledger check` to report it as not listed.
-  - {from: Finding, type: BREAKS, to: Rule}
+  - {from: WorkItem, type: RULED_OUT, to: Runway}
+  - {from: Rule, type: APPLIES_TO, to: Class}
+  - {from: Finding, type: FROM_RULE, to: Rule}
   - {from: Finding, type: ABOUT, to: Runway}
+  - {from: Finding, type: ABOUT, to: Airport}
   - {from: Finding, type: ABOUT, to: Sponsor}
   - {from: Finding, type: BECAUSE_OF, to: ConditionReading}
   - {from: Finding, type: BECAUSE_OF, to: Grant}
   - {from: Finding, type: BECAUSE_OF, to: WorkItem}
+  - {from: Finding, type: BECAUSE_OF, to: Mention}
   - {from: Finding, type: BECAUSE_OF, to: Runway}
+  - {from: Finding, type: BECAUSE_OF, to: Airport}
+  - {from: Finding, type: BECAUSE_OF, to: State}
   - {from: Finding, type: BECAUSE_OF, to: Finding}

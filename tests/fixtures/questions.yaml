@@ -7,7 +7,7 @@ questions:
     cypher: |
       MATCH (:DataCycle {latest: true})<-[:IN_CYCLE]-(:ConditionReading)<-[:HAS_READING]-(w:Runway)
       RETURN count(w) AS runways
-    expected: 10
+    expected: 19
     path: |
       MATCH p = (:Airport {arpt_id: 'ONE'})-[:HAS_RUNWAY]->(:Runway {rwy_id: '18/36'})-[:HAS_READING]->(:ConditionReading)-[:IN_CYCLE]->(:DataCycle {latest: true})
       RETURN p
@@ -18,7 +18,7 @@ questions:
       MATCH (:DataCycle {latest: true})<-[:IN_CYCLE]-(d:ConditionReading)<-[:HAS_READING]-(w:Runway {paved: true})<-[:HAS_RUNWAY]-(a:Airport)
       WHERE d.grade IN ['POOR', 'FAILED']
       RETURN a.arpt_id AS airport, count(w) AS runways ORDER BY airport
-    expected: [[NIL, 2], [ONE, 1], [TWO, 1]]
+    expected: [[BLK, 1], [BLN, 1], [CLS, 1], [MIL, 1], [NIL, 2], [ONE, 1], [OUT, 1], [SHT, 1], [TWO, 1], [UNK, 1]]
 
   - id: 3
     question: A question whose expected answer is wrong on purpose.

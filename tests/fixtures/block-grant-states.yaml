@@ -1,0 +1,5 @@
+# Test fixture. One invented block grant state for the invented world of tests/conftest.py.
+source: https://example.invalid/state_block
+read_on: 2026-11-27
+states:
+  - {code: BG, name: Block State}
