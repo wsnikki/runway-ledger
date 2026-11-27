@@ -76,7 +76,7 @@ OPTIONAL MATCH (s:Sponsor)-[:RECEIVED]->(g)
 OPTIONAL MATCH (g)-[:IN_YEAR]->(y:FiscalYear)
 OPTIONAL MATCH (g)-[:DESCRIBED_BY]->(record:AwardRecord)
 RETURN g AS grant, y.year AS year, toString(g.award_date) AS awarded, s.name AS sponsor,
-       record.key AS record, record.url AS record_url, record.phases AS phases, record.design_only AS design_only
+       record.key AS record, record.url AS record_url, record.phases AS phases, record.pays_for AS pays_for
 ORDER BY g.award_date, g.key
 """
 
@@ -140,7 +140,21 @@ WHERE EXISTS { (i)-[:FUNDS]->(named) }
 RETURN p ORDER BY i.key
 """
 
+# The walk of rule R12, as one path pattern: from a runway with nothing funded, up to its owner,
+# down to another airport of the same owner, and on to the grant that funds a runway there.
+# The recipient of that grant is the owner itself, or a spelling tied to the same Owner node.
+OWNER_ELSEWHERE = """
+MATCH (w1:Runway {key: $runway})<-[:ABOUT]-(:Finding)-[:FROM_RULE]->(:Rule {slug: 'eligible-nothing-funded'})
+MATCH p = (w1)<-[:HAS_RUNWAY]-(a1:Airport)<-[:OWNS]-(o:Sponsor)-[:OWNS]->(a2:Airport)-[:HAS_RUNWAY]->(w2:Runway)
+          <-[:FUNDS]-(i:WorkItem)<-[:HAS_ITEM]-(g:Grant)<-[:RECEIVED]-(r:Sponsor)
+WHERE a2 <> a1 AND EXISTS { (i)-[:ON_ASSET]->(:AssetType {runway_surface: true}) }
+  AND NOT EXISTS { (g)-[:DESCRIBED_BY]->(:AwardRecord {pays_for: 'land acquisition'}) }
+  AND (r = o OR EXISTS { (o)-[:SAME_AS]->(:Owner)<-[:SAME_AS|MAY_BE_SAME]-(r) })
+RETURN p ORDER BY g.key, i.key, w2.key
+"""
+
 OTHER_PATHS = (
+    ("One owner, two airports: nothing funded here, runway money there (rule R12)", OWNER_ELSEWHERE),
     ("Where the airport is", "MATCH p = (:Airport {key: $airport})-[:IN_STATE]->(:State) RETURN p"),
     ("Where the readings come from",
      "MATCH p = (:Runway {key: $runway})-[:HAS_READING]->(:ConditionReading)-[:IN_CYCLE]->(:DataCycle {latest: true})"
@@ -156,6 +170,13 @@ OTHER_PATHS = (
 )
 
 MONEY_STATE_RULES = ("R1", "R2", "R3", "R4", "R5", "R6")
+
+# What the phase sentences of the award record say the grant pays for, when that is not the
+# pavement itself. A FUNDS link says which runway; this says what part of the work.
+PAYS_FOR_NOTE = {
+    "land acquisition": "By the record this grant pays for land acquisition, not for work on the pavement.",
+    "design": "By the record this grant pays for design only.",
+}
 
 
 class NotFound(Exception):
@@ -274,7 +295,8 @@ def evidence(db, airport: Dict[str, object], runway: Dict[str, object], with_pat
             "grant": grant["key"], "year": row["year"], "awarded": row["awarded"], "usd": grant.get("total_usd"),
             "sponsor": row["sponsor"], "block_grant": bool(grant.get("block_grant")),
             "paid_from": grant_files.paid_from(grant), "record": row["record"], "record_url": row["record_url"],
-            "phases": row["phases"] or [], "design_only": bool(row["design_only"]), "items": [],
+            "phases": row["phases"] or [], "pays_for": row["pays_for"], "design_only": row["pays_for"] == "design",
+            "items": [],
         })
     by_grant = {grant["grant"]: grant for grant in grants}
     items = [dict(row) for row in graph.rows(db, ITEMS, {"grants": list(by_grant), "runway": runway["key"]})]
@@ -311,25 +333,28 @@ def evidence(db, airport: Dict[str, object], runway: Dict[str, object], with_pat
 
 
 def paths_of(db, params: Dict[str, str], walk) -> List[Dict[str, object]]:
-    """The walks behind the answer, each with a word on what it shows."""
+    """The walks behind the answer, each with a word on what it shows and the Cypher that returned it."""
     out = []
+
+    def add(shows: str, path, cypher: str) -> None:
+        out.append({"shows": shows, "path": path, "cypher": " ".join(cypher.split())})
+
     for path in [row["p"] for row in graph.rows(db, OWNER_PATHS, params)]:
         kinds = {link.type for link in path.relationships}
-        title = "Owner to runway, by money (FUNDS)" if "RECEIVED" in kinds else "Owner to runway, by ownership"
-        out.append({"shows": title, "path": path})
+        add("Owner to runway, by money (FUNDS)" if "RECEIVED" in kinds else "Owner to runway, by ownership", path, OWNER_PATHS)
     seen = {path_line(entry["path"]) for entry in out}
     for path in [row["p"] for row in graph.rows(db, MONEY_PATHS, {"runway": params["runway"]})]:
         if not any(path_line(path) in line for line in seen):
-            out.append({"shows": "Money for certain (FUNDS)", "path": path})
+            add("Money for certain (FUNDS)", path, MONEY_PATHS)
     for path in [row["p"] for row in graph.rows(db, CANDIDATE_PATHS, {"runway": params["runway"]})]:
-        out.append({"shows": "Candidate only (MAY_FUND, not settled)", "path": path})
+        add("Candidate only (MAY_FUND, not settled)", path, CANDIDATE_PATHS)
     for path in [row["p"] for row in graph.rows(db, RULED_OUT_PATHS, {"runway": params["runway"]})]:
-        out.append({"shows": "Ruled out: the sentence names another runway", "path": path})
+        add("Ruled out: the sentence names another runway", path, RULED_OUT_PATHS)
     if walk:
-        out.append({"shows": "Reading history, one walk along NEXT", "path": walk["p"]})
+        add("Reading history, one walk along NEXT", walk["p"], READING_WALK)
     for title, query in OTHER_PATHS:
         for row in graph.rows(db, query, params):
-            out.append({"shows": title, "path": row["p"]})
+            add(title, row["p"], query)
     return out
 
 
@@ -370,7 +395,7 @@ def _state_text(item: Dict[str, object], block_grant: bool = False) -> str:
             return "FUNDS this runway. Certain: the record's sentence for this work names it"
         if basis == "grant text" and block_grant:
             return ("FUNDS this runway, on the basis 'grant text': the FAA grant file names no airport, "
-                    "and the Treasury record names this airport and this runway")
+                    "and the award record names this airport and this runway")
         if basis == "grant text":
             return "FUNDS this runway. Certain, on a weaker basis: another sentence of the record names it"
         return ("FUNDS this runway. It is the only runway of the airport. That is an inference from the "
@@ -397,9 +422,11 @@ def _quote_lines(item: Dict[str, object], grant: Dict[str, object]) -> List[str]
             notes.append('the record on what the grant pays for: "%s."' % quote["phase"])
         if notes:
             lines.append("(%s)" % "; ".join(notes))
+    if item["state"] == "FUNDS" and grant.get("pays_for") in PAYS_FOR_NOTE:
+        lines.append(PAYS_FOR_NOTE[grant["pays_for"]])
     if item["on_runway"] and not item["quotes"]:
-        lines.append("No sentence of the Treasury record names a runway for this work." if grant["record"]
-                     else "No Treasury record was found for this grant.")
+        lines.append("No sentence of the award record names a runway for this work." if grant["record"]
+                     else "No award record was found for this grant.")
     if grant["record_url"] and item["on_runway"]:
         lines.append(grant["record_url"])
     return lines
@@ -491,7 +518,7 @@ def print_why(found: Dict[str, object], say: Callable[[str], None] = print, full
     grants = found["grants"]
     shown = grants if full else [grant for grant in grants if any(item["state"] != "NONE" for item in grant["items"])]
     say("Money. FAA airport grants for this airport, %s. The FAA grant file names the airport and the work," % span)
-    say("never the runway. A quoted sentence is from the Treasury record of the same grant.")
+    say("never the runway. A quoted sentence is from the award record of the same grant on USAspending.gov.")
     if not shown:
         say("  no runway work" if grants else "  no grants")
     for grant in shown:
@@ -532,13 +559,22 @@ def print_why(found: Dict[str, object], say: Callable[[str], None] = print, full
 
     if full:
         say("")
-        say("Path. Every line is a walk in the graph that you can run again.")
-        title = None
+        say("Path. Each walk is a path the graph returned. Under each group is the Cypher that returned it,")
+        say("so you can run it again: $airport = '%s', $runway = '%s'." % (found["airport"]["key"], runway["key"]))
+        title, cypher, printed = None, None, set()
+
+        def close() -> None:
+            if cypher:
+                say("    Cypher: %s" % (cypher if cypher not in printed else "the same statement as above"))
+                printed.add(cypher)
+
         for entry in found["paths"]:
             if entry["shows"] != title:
-                title = entry["shows"]
+                close()
+                title, cypher = entry["shows"], entry["cypher"]
                 say("  %s" % title)
             say("    " + path_line(entry["path"]))
+        close()
     else:
         say("")
         say("More: add --full for every grant, the evidence of each finding and the paths. "
@@ -548,7 +584,8 @@ def print_why(found: Dict[str, object], say: Callable[[str], None] = print, full
 def as_json(found: Dict[str, object]) -> Dict[str, object]:
     """The same evidence as plain values that `json.dumps` can write."""
     out = dict(found)
-    out["paths"] = [{"shows": entry["shows"], "path": path_line(entry["path"])} for entry in found["paths"]]
+    out["paths"] = [{"shows": entry["shows"], "path": path_line(entry["path"]), "cypher": entry["cypher"]}
+                    for entry in found["paths"]]
     return out
 
 

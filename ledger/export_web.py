@@ -5,9 +5,10 @@ exported from the store, and loads them into the browser engine with plain Cyphe
 
     data.json     the slice: every airport that a finding touches, with its runways, readings,
                   owners, grants, work items, award records and sentences, and all the rules and
-                  classes. It holds only what the sources say. No FUNDS link, no RULED_OUT link
-                  and no Finding is in it: the page derives them in the browser, by running the
-                  Cypher of the Rule nodes, as `ledger build` does (ledger/derive.py).
+                  classes. It holds what the load wrote and nothing a rule derived: no link from a
+                  work item to its sentence, no FUNDS link, no RULED_OUT link and no Finding. The
+                  page derives them in the browser, by running the Cypher of the Rule nodes, as
+                  `ledger build` does (ledger/derive.py).
     numbers.json  the headline numbers, counted on the full store, never on the slice.
 
 The slice is closed under the rules. Before anything is written, this module loads the slice
@@ -15,7 +16,8 @@ into a memory engine, derives, and compares every finding with the store. If one
 export stops. So "the page finds what the file holds" is checked on every export.
 
 Everything the page runs is in data.json: the statements that load it, the statements that
-derive, and the queries that draw a runway. The JavaScript holds no Cypher of its own.
+derive, and the queries that draw a runway or the path of one owner. The JavaScript holds no
+Cypher of its own.
 
 The store is opened read-only. The output is the same bytes for the same store.
 """
@@ -47,10 +49,12 @@ TO_DATE = "MATCH (n:%s) WHERE n.%s IS NOT NULL SET n.%s = date(n.%s)"
 # The runway the page opens on, then the one-click examples. Each is used only if the store
 # holds it; an invented test world falls back to its own first findings.
 START = ("FLO", "01/19")
-COMPARE = ("K68", "01/19")
+COMPARE = ("P10", "04/22")
+# The owner whose path the page draws for rule R12: (name on the FAA record, state).
+OWNER = ("STATE OF VERMONT", "VT")
 EXAMPLES = (
-    ("APV", "08/26", "One grant, one sentence"),
-    ("IYK", "10/28", "Still unknown"),
+    ("K68", "01/19", "Land, not pavement"),
+    ("LHX", "12/30", "Check: the sentence and the register differ"),
     ("F41", "16/34", "Found inside a state block grant"),
 )
 
@@ -101,7 +105,7 @@ OPTIONAL MATCH (g)-[:IN_YEAR]->(y:FiscalYear)
 OPTIONAL MATCH (g)-[:DESCRIBED_BY]->(record:AwardRecord)
 RETURN g.key AS grant, y.year AS year, toString(g.award_date) AS awarded, g.total_usd AS usd,
        g.block_grant AS block_grant, s.name AS sponsor, record.key AS record, record.url AS record_url,
-       record.phases AS phases
+       record.phases AS phases, record.pays_for AS pays_for
 ORDER BY awarded, grant
 """,
     "items": """
@@ -129,7 +133,7 @@ ORDER BY item, position, mention
 MATCH (r:Rule)<-[:FROM_RULE]-(f:Finding)-[:ABOUT]->(subject)
 WHERE subject.key IN $subjects
 RETURN f.key AS key, r.key AS rule, r.slug AS slug, r.title AS title, r.order AS position, f.at AS at,
-       f.detail AS detail, labels(subject)[0] AS about, subject.name AS subject
+       f.detail AS detail, labels(subject)[0] AS about, subject.name AS subject, subject.key AS subject_key
 ORDER BY position, at, key
 """,
     "flagged": """
@@ -145,6 +149,78 @@ OPTIONAL MATCH (r)-[:APPLIES_TO]->(c:Class)
 OPTIONAL MATCH (r)<-[:FROM_RULE]-(f:Finding)
 RETURN r.key AS rule, r.slug AS slug, r.title AS title, r.order AS position, c.key AS about, count(f) AS findings
 ORDER BY position
+""",
+    # The same list for the two rules that are not about a runway: R11 flags an airport, R12 an owner.
+    "flagged_airports": """
+MATCH (:Rule {key: $rule})<-[:FROM_RULE]-(f:Finding)-[:ABOUT]->(a:Airport)
+OPTIONAL MATCH (a)-[:IN_STATE]->(s:State)
+OPTIONAL MATCH (a)-[:HAS_RUNWAY]->(w:Runway {current: true, kind: 'runway', longest: true})
+WITH a, s, f, w ORDER BY w.rwy_id
+WITH a, s, f, collect(w)[0] AS w
+RETURN a.key AS airport, w.key AS runway, a.arpt_id AS code, w.rwy_id AS rwy_id, a.facility_name AS name,
+       a.city AS city, s.key AS state, f.at AS at, f.detail AS detail
+ORDER BY code, at
+""",
+    "flagged_owners": """
+MATCH (:Rule {key: $rule})<-[:FROM_RULE]-(f:Finding)-[:ABOUT]->(o:Sponsor)
+RETURN o.key AS owner, o.name AS name, o.state AS state, f.at AS at, f.detail AS detail
+ORDER BY name, state, at
+""",
+}
+
+# The queries that draw the path of one owner, for rule R12: a runway flagged by R4 at one of
+# its airports, and runway money for certain at another. Each takes $owner, a Sponsor key, and
+# starts from the finding the rule wrote, so the page draws what the rule found.
+OWNER_QUERIES = {
+    "owner": """
+MATCH (o:Sponsor {key: $owner})
+OPTIONAL MATCH (o)<-[:ABOUT]-(f:Finding)-[:FROM_RULE]->(r:Rule)
+RETURN o.key AS key, o.name AS name, o.state AS state, r.key AS rule, r.slug AS slug, r.title AS title,
+       f.at AS at, f.detail AS detail
+ORDER BY rule, at
+""",
+    "owner_here": """
+MATCH (:Sponsor {key: $owner})<-[:ABOUT]-(f:Finding)-[:FROM_RULE]->(:Rule {slug: 'one-owner-two-airports'})
+MATCH (f)-[:BECAUSE_OF]->(found:Finding)-[:ABOUT]->(w:Runway)<-[:HAS_RUNWAY]-(a:Airport)
+MATCH (found)-[:FROM_RULE]->(r:Rule)
+MATCH (w)-[:HAS_READING]->(d:ConditionReading)-[:IN_CYCLE]->(:DataCycle {latest: true})
+RETURN a.key AS airport, a.arpt_id AS code, a.facility_name AS airport_name, a.city AS city, w.key AS runway,
+       w.rwy_id AS rwy_id, w.length_ft AS length_ft, w.surface AS surface, w.role AS role, d.grade AS grade,
+       d.remark AS remark, r.key AS rule, r.slug AS slug, found.detail AS detail
+ORDER BY code, rwy_id
+""",
+    "owner_there": """
+MATCH (o:Sponsor {key: $owner})<-[:ABOUT]-(f:Finding)-[:FROM_RULE]->(:Rule {slug: 'one-owner-two-airports'})
+MATCH (f)-[:BECAUSE_OF]->(i:WorkItem)-[l:FUNDS]->(w:Runway)<-[:HAS_RUNWAY]-(a:Airport)<-[:OWNS]-(o)
+MATCH (g:Grant)-[:HAS_ITEM]->(i)
+OPTIONAL MATCH (r:Sponsor)-[:RECEIVED]->(g)
+OPTIONAL MATCH (g)-[:IN_YEAR]->(y:FiscalYear)
+OPTIONAL MATCH (g)-[:DESCRIBED_BY]->(record:AwardRecord)
+RETURN a.key AS airport, a.arpt_id AS code, a.facility_name AS airport_name, a.city AS city, w.key AS runway,
+       w.rwy_id AS rwy_id, w.length_ft AS length_ft, w.surface AS surface, w.role AS role,
+       [(w)-[:HAS_READING]->(d:ConditionReading)-[:IN_CYCLE]->(:DataCycle {latest: true}) | d.grade][0] AS grade,
+       g.key AS grant, y.year AS year, toString(g.award_date) AS awarded, g.total_usd AS usd, r.name AS recipient,
+       CASE WHEN r = o THEN 'the same spelling'
+            WHEN EXISTS { (o)-[:SAME_AS]->(:Owner)<-[:SAME_AS]-(r) } THEN 'SAME_AS'
+            WHEN EXISTS { (o)-[:SAME_AS]->(:Owner)<-[:MAY_BE_SAME]-(r) } THEN 'MAY_BE_SAME'
+            ELSE null END AS walked,
+       record.url AS record_url, record.pays_for AS pays_for, i.key AS item, i.name AS text, i.position AS position,
+       l.basis AS basis, [(i)-[:EVIDENCED_BY]->(m:Mention)-[:NAMES]->(w) | m.quote] AS quotes
+ORDER BY code, rwy_id, awarded, grant, position
+""",
+    # The walk itself, as one path pattern: from the runway with nothing funded, up to its owner,
+    # down to another airport of the same owner, and on to the grant that funds a runway there.
+    "owner_path": """
+MATCH (o:Sponsor {key: $owner})-[:OWNS]->(a1:Airport)-[:HAS_RUNWAY]->(w1:Runway)
+      <-[:ABOUT]-(:Finding)-[:FROM_RULE]->(:Rule {slug: 'eligible-nothing-funded'})
+MATCH p = (w1)<-[:HAS_RUNWAY]-(a1)<-[:OWNS]-(o)-[:OWNS]->(a2:Airport)-[:HAS_RUNWAY]->(w2:Runway)
+          <-[:FUNDS]-(i:WorkItem)<-[:HAS_ITEM]-(g:Grant)<-[:RECEIVED]-(r:Sponsor)
+WHERE a2 <> a1 AND EXISTS { (i)-[:ON_ASSET]->(:AssetType {runway_surface: true}) }
+  AND NOT EXISTS { (g)-[:DESCRIBED_BY]->(:AwardRecord {pays_for: 'land acquisition'}) }
+  AND (r = o OR EXISTS { (o)-[:SAME_AS]->(:Owner)<-[:SAME_AS|MAY_BE_SAME]-(r) })
+RETURN w1.name AS nothing_funded_here, w2.name AS runway_money_there, g.key AS grant, i.key AS work_item,
+       r.name AS recipient, length(p) AS links_walked
+ORDER BY nothing_funded_here, runway_money_there, grant, work_item
 """,
 }
 
@@ -168,12 +244,13 @@ MATCH ()-[l]->() RETURN nodes, count(l) AS links
 """,
     "engine": "CALL dbms.components() YIELD name, versions WHERE name = 'Relate' RETURN versions[0] AS version",
     "rules": derive.RULES_IN_ORDER.replace("r.cypher AS cypher", "r.cypher AS cypher, r.match AS match, r.says AS says"),
-    # Remove one quoted sentence, and keep what is needed to put it back.
+    # Remove one quoted sentence, and keep what is needed to put it back: the node and the two
+    # links the load wrote. The link to its work item is not kept: rule V1 derives it again.
     "sentence": """
 MATCH (r:AwardRecord)-[:HAS_MENTION]->(m:Mention {key: $mention})
 RETURN properties(m) AS props, r.key AS record,
        [(m)-[n:NAMES]->(w:Runway) | [m.key, w.key, properties(n)]] AS names,
-       [(i:WorkItem)-[e:EVIDENCED_BY]->(m) | [i.key, m.key, properties(e)]] AS items
+       [(i:WorkItem)-[:EVIDENCED_BY]->(m) | i.key] AS items
 """,
     "remove_sentence": "MATCH (m:Mention {key: $mention}) DETACH DELETE m",
 }
@@ -182,6 +259,12 @@ RETURN properties(m) AS props, r.key AS record,
 # makes more links on the full store than on the slice, so the count is limited to the
 # airports of the slice, passed as $airports.
 VERDICTS_IN_SLICE = {
+    "sentences": """
+MATCH (a:Airport)<-[:FOR_AIRPORT]-(:Grant)-[:HAS_ITEM]->(:WorkItem)-[l:EVIDENCED_BY]->(:Mention)
+WHERE a.key IN $airports
+RETURN l.rule AS rule, l.basis AS basis, count(l) AS links
+ORDER BY rule, basis
+""",
     "money": """
 MATCH (a:Airport)-[:HAS_RUNWAY]->(w:Runway)<-[l:FUNDS|RULED_OUT]-(:WorkItem)
 WHERE a.key IN $airports
@@ -379,8 +462,13 @@ def finding_set(db) -> Set[tuple]:
             for row in graph.rows(db, STORED_FINDINGS)}
 
 
+LISTS = ("flagged", "flagged_airports", "flagged_owners")
+
+
 def _cases(db, chosen) -> List[Dict[str, str]]:
-    """The opening runway and the one-click examples, as keys the page can ask for."""
+    """The opening runway and the one-click examples, as keys the page can ask for.
+
+    A case is a runway (airport and runway keys) or, for rule R12, an owner (a Sponsor key)."""
     def find(code: str, rwy: str) -> Optional[Dict[str, str]]:
         row = db.execute(
             "MATCH (a:Airport {arpt_id: $code, current: true})-[:HAS_RUNWAY]->(w:Runway {rwy_id: $rwy, current: true}) "
@@ -394,22 +482,30 @@ def _cases(db, chosen) -> List[Dict[str, str]]:
                 return {"airport": row["airport"], "runway": row["runway"], "name": "%s %s" % (row["code"], row["rwy_id"])}
         return None
 
+    def owner() -> Optional[Dict[str, str]]:
+        """The owner of OWNER if rule R12 flags it, else the first owner the rule flags."""
+        rule = graph.one(db, "MATCH (r:Rule {slug: 'one-owner-two-airports'}) RETURN r.key AS key")
+        flagged = [dict(row) for row in graph.rows(db, QUERIES["flagged_owners"], {"rule": rule})]
+        wanted = [row for row in flagged if (row["name"], row["state"]) == OWNER] or flagged
+        return {"owner": wanted[0]["owner"], "name": wanted[0]["name"]} if wanted else None
+
     cases: List[Dict[str, str]] = []
     used: Set[str] = set()
 
     def keep(case: Optional[Dict[str, str]], role: str, label: str) -> None:
-        if case and case["runway"] not in used:
-            used.add(case["runway"])
+        if case and case.get("runway", case.get("owner")) not in used:
+            used.add(case.get("runway", case.get("owner")))
             cases.append(dict(case, role=role, label=label))
 
     keep(find(*START) or first("R1", used), "start", "The money went to the runway beside it")
+    keep(owner(), "owner", "One owner, two airports")
     keep(find(*COMPARE) or first("R2", used), "compare", "Compare with a certain link")
     for code, rwy, label in EXAMPLES:
         keep(find(code, rwy), "example", label)
     if not any(case["role"] == "example" for case in cases):
         keep(first("R3", used), "example", "Still unknown")
         keep(first("R4", used), "example", "Eligible, nothing funded")
-    if not cases:
+    if not cases or "runway" not in cases[0]:
         raise ExportError("the store holds no finding about a runway, so the page has nothing to open on")
     return cases
 
@@ -419,6 +515,7 @@ def build_slice(db) -> Dict[str, object]:
     chosen = choose(nodes, links)
     steps = load_steps(nodes, links, dates, chosen)
     queries = dict(QUERIES)
+    queries.update(OWNER_QUERIES)
     queries.update(PAGE_ONLY)
     data = {
         "meta": {
@@ -437,7 +534,9 @@ def build_slice(db) -> Dict[str, object]:
         "after": steps["after"],
         "derive": {"clear": clear_statements(), "rules": derive.RULES_IN_ORDER, "read_tail": ontology.READ_TAIL},
         "queries": {name: text.strip() for name, text in sorted(queries.items())},
-        "parity": {"queries": sorted(QUERIES), "verdicts": {name: text.strip() for name, text in VERDICTS_IN_SLICE.items()}},
+        "parity": {"runway": sorted(set(QUERIES) - set(LISTS) - {"counts"}), "owner": sorted(OWNER_QUERIES),
+                   "lists": list(LISTS),
+                   "verdicts": {name: text.strip() for name, text in VERDICTS_IN_SLICE.items()}},
     }
     return data
 
@@ -483,10 +582,11 @@ def numbers(store: Path, data: Dict[str, object], checked: Dict[str, int]) -> Di
             "work_items_for_runway_work": money["work_items"],
             "in_grants": money["grants"],
             "named_by_the_faa_grant_file": money["faa_file_names_the_runway"],
-            "named_by_the_treasury_record": money["treasury_record_names_a_runway"],
-            "share_named_by_the_treasury_record": stats._share(money["treasury_record_names_a_runway"], money["work_items"]),
+            "named_by_the_award_record": money["award_record_names_a_runway"],
+            "share_named_by_the_award_record": stats._share(money["award_record_names_a_runway"], money["work_items"]),
         },
         "latest": full["latest"],
+        "parts": full["parts"],
         "poor_paved": full["poor_paved"],
         "money": money,
         "money_links": full["money_links"],

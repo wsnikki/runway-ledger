@@ -1,10 +1,13 @@
-"""Reading runway designators out of the sentences of a Treasury award record."""
+"""Reading the sentences of an award record into words: designators, verbs, asset kinds, feet, phase.
+
+Which sentence belongs to which work item is not decided by this reading. Rule V1 decides it
+in the graph; tests/test_match_rule.py holds that."""
 
 from __future__ import annotations
 
 import pytest
 
-from ledger import mentions
+from ledger import mentions, vocab
 
 LAS_CRUCES = (
     "PURPOSE: RECONSTRUCT RUNWAY.  ACTIVITIES TO BE PERFORMED/EXPECTED OUTCOMES: THIS PROJECT RECONSTRUCTS 6,069 FEET "
@@ -109,27 +112,70 @@ def test_a_sentence_run_into_the_next_one_is_still_split():
             "THE STRUCTURAL INTEGRITY OF THE PAVEMENT. THE FAA WORKED WITH THE NATION'S 14 CFR PART 139 CERTIFICATED AIRPORTS "
             "TO COMPLETE ALL PRACTICABLE IMPROVEMENTS TO RUNWAY SAFETY AREAS. INTENDED BENEFICIARY: NOBODY.")
     record = mentions.read_record(text)
-    assert [sentence["kind"] for sentence in record["sentences"]] == ["surface", "safety area"]
+    assert [sentence["kinds"] for sentence in record["sentences"]] == [["surface"], ["safety area"]]
     assert record["sentences"][0]["designators"] == ["17/35"]
 
 
-def test_the_record_gives_feet_phase_and_design():
+def test_the_record_gives_the_words_of_each_sentence_and_what_the_grant_pays_for():
     record = mentions.read_record(LAS_CRUCES)
     first = record["sentences"][0]
     assert first["position"] == 1
     assert first["designators"] == ["8/26"]
     assert first["feet"] == 6069
-    assert first["kind"] == "surface"
-    assert first["verbs"] == ["Reconstruct"]
+    assert first["kinds"] == ["surface"]
+    # The verb as written. Which FAA verb it stands for is decided in the graph, by rule V1.
+    assert first["verbs"] == ["RECONSTRUCTS"]
+    assert first["surfaces"] == []
     assert record["phases"] == ["THIS GRANT FUNDS PHASE 1, WHICH CONSISTS OF DESIGN"]
-    assert record["design_only"] is True
+    assert record["pays_for"] == "design"
 
 
-def test_a_record_that_speaks_of_construction_is_not_design_only():
+@pytest.mark.parametrize("sentence, verbs", [
+    ("THIS PROJECT REHABILITATES 3,000 FEET OF EXISTING PAVED RUNWAY 11/29", ["REHABILITATES"]),
+    ("THIS PROJECT RESEALS AND REPAINTS MARKINGS FOR 3,500 FEET OF EXISTING RUNWAY 1/19 PAVEMENT", ["RESEALS"]),
+    ("THIS PROJECT SHIFTS AND RECONSTRUCTS RUNWAY 11R/29L FROM ITS CURRENT AIRFIELD LOCATION", ["SHIFTS", "RECONSTRUCTS"]),
+    # In a phase sentence the verb comes after "CONSISTS OF".
+    ("THIS GRANT FUNDS PHASE 2, WHICH CONSISTS OF RECONSTRUCTING 231 FEET OF RUNWAY 16/34 PAVEMENT", ["RECONSTRUCTING"]),
+    # "SEALING" is a word the FAA's Seal and Reseal list; "UPDATES" is on no list.
+    ("THIS PROJECT PERFORMS SEALING, CRACK REPAIR, AND JOINT FILLING TO 4,800 FEET OF THE EXISTING RUNWAY 16/34", ["SEALING"]),
+    ("THIS PROJECT UPDATES THE AIRPORT MASTER PLAN", []),
+])
+def test_the_verb_words_of_a_sentence_are_kept_as_written(sentence, verbs):
+    assert mentions.verb_words(sentence) == verbs
+
+
+@pytest.mark.parametrize("sentence, surfaces", [
+    ("THIS PROJECT REHABILITATES 7,000 FEET OF EXISTING CONCRETE RUNWAY 8/26", ["CONCRETE"]),
+    ("THIS PROJECT REHABILITATES 4,494 FEET OF EXISTING PAVED ASPHALT CONCRETE RUNWAY 5/23", ["ASPHALT", "CONCRETE"]),
+    ("THIS PROJECT REHABILITATES 6,502 FEET OF EXISTING PAVED RUNWAY 09/27", []),
+])
+def test_the_surface_words_of_a_sentence_are_kept_as_written(sentence, surfaces):
+    assert mentions.surface_words(sentence) == surfaces
+
+
+@pytest.mark.parametrize("phases, expected", [
+    ([], None),
+    (["THIS GRANT FUNDS PHASE 1, WHICH CONSISTS OF DESIGN"], "design"),
+    (["THIS GRANT FUNDS A PORTION OF THE PHASE 2, WHICH CONSISTS OF CONSTRUCTION"], "construction"),
+    (["THIS GRANT FUNDS PHASE 2, WHICH CONSISTS OF DESIGN, CONSTRUCTION, AND THE ACQUISITION OF 4.47 ACRES OF LAND"], "construction"),
+    # Land is not pavement.
+    (["THIS GRANT FUNDS THE SECOND PHASE, WHICH CONSISTS OF THE ACQUISITION OF 3.67 ACRES IN FEE TITLE/EASEMENT FOR OBSTRUCTION REMOVAL"],
+     "land acquisition"),
+    (["THIS GRANT FUNDS PHASE 5, WHICH CONSISTS OF EASEMENT ACQUISITION"], "land acquisition"),
+    # The word ACQUISITION alone is not land: a grant can acquire equipment.
+    (["THIS GRANT FUNDS A PORTION OF THE LIGHTED X ACQUISITION"], "other"),
+    (["THIS GRANT FUNDS A PORTION OF THE TOTAL PROJECT"], "other"),
+    (["THIS GRANT FUNDS PHASE 1, WHICH CONSISTS OF DESIGN", "THIS GRANT FUNDS A PORTION OF THE TOTAL PROJECT"], "other"),
+])
+def test_what_the_phase_sentences_say_the_grant_pays_for(phases, expected):
+    assert mentions.pays_for(phases) == expected
+
+
+def test_a_record_that_speaks_of_construction_does_not_pay_for_design_only():
     text = ("ACTIVITIES TO BE PERFORMED/EXPECTED OUTCOMES: THIS PROJECT REHABILITATES 4,011 FEET OF EXISTING PAVED RUNWAY 16/34. "
             "THIS GRANT FUNDS A PORTION OF THE PHASE 2, WHICH CONSISTS OF CONSTRUCTION. INTENDED BENEFICIARY: NOBODY.")
-    assert mentions.read_record(text)["design_only"] is False
-    assert mentions.read_record("ACTIVITIES TO BE PERFORMED/EXPECTED OUTCOMES: THIS PROJECT REHABILITATES RUNWAY 1/19.")["design_only"] is False
+    assert mentions.read_record(text)["pays_for"] == "construction"
+    assert mentions.read_record("ACTIVITIES TO BE PERFORMED/EXPECTED OUTCOMES: THIS PROJECT REHABILITATES RUNWAY 1/19.")["pays_for"] is None
 
 
 @pytest.mark.parametrize("sentence, kinds", [
@@ -153,45 +199,6 @@ def test_what_a_sentence_is_about(sentence, kinds):
     assert mentions.sentence_kinds(sentence) == kinds
 
 
-# --- a work item and its sentence --------------------------------------------------------------
-
-def sentences_of(*texts):
-    return mentions.read_record("ACTIVITIES TO BE PERFORMED/EXPECTED OUTCOMES: " + ". ".join(texts) + ". INTENDED BENEFICIARY: NOBODY.")["sentences"]
-
-
-def test_a_work_item_is_matched_by_asset_and_verb_not_by_position():
-    sentences = sentences_of(
-        "THIS PROJECT RECONSTRUCTS EXISTING RUNWAY 12/30 LIGHTING THAT HAS REACHED THE END OF ITS USEFUL LIFE",
-        "THIS PROJECT REHABILITATES 3,000 FEET OF EXISTING PAVED RUNWAY 8/26 TO MAINTAIN THE STRUCTURAL INTEGRITY",
-    )
-    # The FAA line lists the runway first; the record lists the lighting first.
-    assert mentions.evidence_for("Runway", ["Rehabilitate"], sentences) == [{"position": 2, "basis": "item sentence"}]
-    assert mentions.evidence_for("Runway Lighting", ["Reconstruct"], sentences) == [{"position": 1, "basis": "item sentence"}]
-    assert mentions.evidence_for("Taxiway", ["Rehabilitate"], sentences) == []
-
-
-def test_two_sentences_for_one_kind_of_work_both_count():
-    sentences = sentences_of(
-        "THIS PROJECT RESEALS 4,000 FEET OF EXISTING RUNWAY 4/22 PAVEMENT AT A NONPRIMARY AIRPORT",
-        "THIS PROJECT RESEALS 5,000 FEET OF EXISTING RUNWAY 13/31 PAVEMENT AT A NONPRIMARY AIRPORT",
-    )
-    found = mentions.evidence_for("Runway", ["Reseal", "Resurface"], sentences)
-    assert [(match["position"], match["basis"]) for match in found] == [(1, "item sentence"), (2, "item sentence")]
-
-
-def test_without_a_sentence_of_its_own_the_item_falls_back_to_the_grant_text():
-    sentences = sentences_of("THIS PROJECT REHABILITATES 3,000 FEET OF EXISTING PAVED RUNWAY 8/26 TO MAINTAIN THE STRUCTURAL INTEGRITY")
-    assert mentions.evidence_for("Runway Lighting", ["Install"], sentences) == [{"position": 1, "basis": "grant text"}]
-    # A sentence about a taxiway never names the runway of a runway work item.
-    taxiway = sentences_of("THIS PROJECT RECONFIGURES TAXIWAY A TO PROVIDE ACCESS TO THE RELOCATED RUNWAY 6 THRESHOLD")
-    assert mentions.evidence_for("Runway", ["Rehabilitate"], taxiway) == []
-
-
-def test_a_sentence_with_no_number_is_no_evidence():
-    sentences = sentences_of("THIS PROJECT REHABILITATES THE EXISTING RUNWAY PAVEMENT TO EXTEND ITS USEFUL LIFE")
-    assert mentions.evidence_for("Runway", ["Rehabilitate"], sentences) == []
-
-
 @pytest.mark.parametrize("asset, kinds", [
     ("Runway", ["surface"]),
     ("Runway Pavement Surface/Pavement Joints", ["surface"]),
@@ -203,4 +210,11 @@ def test_a_sentence_with_no_number_is_no_evidence():
     ("Taxiway", []),
 ])
 def test_the_kinds_of_sentence_that_describe_a_work_item(asset, kinds):
-    assert mentions.item_kinds(asset) == kinds
+    assert vocab.asset_kinds(asset) == kinds
+
+
+def test_every_stem_belongs_to_a_verb_the_faa_file_uses():
+    assert set(vocab.SENTENCE_STEMS) <= vocab.VERBS
+    # No stem is the start of another: a verb word can then stand for one stem only.
+    stems = vocab.all_stems()
+    assert not [(a, b) for a in stems for b in stems if a != b and b.startswith(a)]

@@ -33,9 +33,10 @@ def _parser() -> argparse.ArgumentParser:
     build.add_argument("--block-grant-states", type=Path, default=paths.BLOCK_GRANT_STATES, help="the list of state block grant states (default: data/state-block-grant-states.yaml)")
 
     check = commands.add_parser("check", help="run every rule again, read-only, and compare with the store")
-    stats = commands.add_parser("stats", help="print the numbers of the store")
+    stats = commands.add_parser("stats", help="print the numbers of the store, on one screen")
+    stats.add_argument("--full", action="store_true", help="every node label and link type, the source files, grants by year, grade changes, owners")
 
-    ask = commands.add_parser("ask", help="run the fixed questions, or one of them")
+    ask = commands.add_parser("ask", help="run the author's questions that are written so far, or one of them")
     ask.add_argument("number", nargs="?", help="the id of one question (default: all)")
     ask.add_argument("--questions", type=Path, default=paths.QUESTIONS, help="the questions file (default: questions/questions.yaml)")
 
@@ -52,6 +53,10 @@ def _parser() -> argparse.ArgumentParser:
     flagged = commands.add_parser("flagged", help="list what a rule flags, to pick one for `why`")
     flagged.add_argument("rule", nargs="?", default="R1", help="rule id or name (default: R1)")
     flagged.add_argument("--limit", type=int, default=15, help="how many to list (default: %(default)s)")
+
+    brief = commands.add_parser("brief", help="one state on one page: its poor paved runways in six groups, each with the sentence or the reason")
+    brief.add_argument("state", help="the state, by its two-letter code or its name, for example CA or California")
+    brief.add_argument("-o", "--output", type=Path, help="write the brief to this file instead of printing it")
 
     agent = commands.add_parser("agent-check", help="ask one question through Relate's MCP server (needs the relate tool)")
     agent.add_argument("--relate", default="relate", help="the Relate command-line tool (default: relate on the PATH)")
@@ -100,7 +105,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 print(json.dumps(report, indent=2))
             return 0 if report["ok"] else 1
         if args.command == "stats":
-            numbers = stats.stats(args.store, say=quiet if args.format == "json" else print)
+            numbers = stats.stats(args.store, say=quiet if args.format == "json" else print, full=args.full)
             if args.format == "json":
                 print(json.dumps(why.to_plain(numbers), indent=2))
             return 0
@@ -112,6 +117,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             return picture.picture(args.store, args.airport, args.runway, args.output)
         if args.command == "flagged":
             return why.flagged(args.store, args.rule, args.limit, fmt=args.format)
+        if args.command == "brief":
+            from ledger import brief
+            return brief.brief(args.store, args.state, args.output)
         if args.command == "agent-check":
             return agent.agent_check(args.store, args.relate)
         if args.command == "export-web":

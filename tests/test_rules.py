@@ -50,7 +50,7 @@ def test_r1_the_money_went_to_the_other_runway(db):
     assert found[0]["key"] == "R1:10002.*A|09/27@2026-11-26"
     assert found[0]["detail"] == (
         "POOR on 2026-11-26. TWO got runway surface money: 1 work item(s) in 1 grant(s). "
-        "The Treasury record names runway 04/22, not 09/27. This runway is the main runway (the longest)."
+        "The award record names runway 04/22, not 09/27. This runway is the main runway (the longest)."
     )
 
 
@@ -78,8 +78,12 @@ def test_r1_rule_node_holds_its_own_cypher(db):
     assert row["about"] == "Runway" and row["kind"] == "finding"
     assert "RULED_OUT" in row["match"]
     assert "CREATE (f)-[:BECAUSE_OF]->(e)" in row["cypher"] and "CREATE" not in row["match"]
-    verdict = db.execute("MATCH (r:Rule {key: 'V4'}) RETURN r.kind AS kind, r.cypher AS cypher").fetchone()
-    assert verdict["kind"] == "verdict" and "CREATE (i)-[:RULED_OUT" in verdict["cypher"]
+    verdict = db.execute("MATCH (r:Rule {slug: 'ruled-out-by-item-sentence'}) RETURN r.key AS key, r.kind AS kind, r.cypher AS cypher").fetchone()
+    assert verdict["key"] == "V5" and verdict["kind"] == "verdict" and "CREATE (i)-[:RULED_OUT" in verdict["cypher"]
+    # The match of a work item to its sentence is a rule too, and it runs first.
+    match = db.execute("MATCH (r:Rule {key: 'V1'}) RETURN r.slug AS slug, r.order AS place, r.cypher AS cypher").fetchone()
+    assert match["slug"] == "sentence-of-the-work-item" and match["place"] == 1
+    assert "CREATE (i)-[:EVIDENCED_BY" in match["cypher"]
 
 
 # --- retract the evidence, and the verdict changes ------------------------------------------------
@@ -104,7 +108,8 @@ def test_retracting_the_sentence_turns_ruled_out_back_into_a_candidate(memory):
     detail = [finding["detail"] for finding in findings(memory, "R3") if finding["about"] == "TWO 09/27"][0]
     assert "may have paid for this runway or for another one" in detail
     made = {row["key"]: row["made"] for row in results}
-    assert made["V4"] == 0 and made["R1"] == 0 and made["V1"] == 2
+    # No sentence of that record is left, so V1 ties nothing to its two work items, and V5 rules nothing out.
+    assert made["V5"] == 0 and made["R1"] == 0 and made["V2"] == 2 and made["V1"] == 4
 
 
 def test_a_sentence_with_more_feet_than_the_runway_is_long_rules_nothing_out(memory):
@@ -117,6 +122,49 @@ def test_a_sentence_with_more_feet_than_the_runway_is_long_rules_nothing_out(mem
     assert about(memory, "R1") == []
     detail = [finding["detail"] for finding in findings(memory, "R3") if finding["about"] == "TWO 09/27"][0]
     assert "names another runway, but not in a way that rules this one out" in detail
+
+
+def test_a_sentence_that_differs_from_the_register_on_length_and_surface_rules_nothing_out(memory):
+    item = "3-99-0002-001-2026#1"
+    sentence = "MATCH (m:Mention {key: 'ASST_NON_39900020012026_069#1'}) "
+    memory.execute("MATCH (w:Runway {name: 'TWO 04/22'}) SET w.surface = 'ASPH'")
+    # One difference is not enough: records often say CONCRETE of an asphalt runway of the right length.
+    memory.execute(sentence + "SET m.surfaces = ['CONCRETE']")
+    derive.derive(memory)
+    assert state_of(memory, item, "TWO 09/27") == ["MAY_FUND", "RULED_OUT"]
+    # More feet than the register gives the runway, and another surface: it may not be that runway.
+    memory.execute(sentence + "SET m.feet = 3100")
+    derive.derive(memory)
+    assert state_of(memory, item, "TWO 04/22") == ["FUNDS", "MAY_FUND"]
+    assert state_of(memory, item, "TWO 09/27") == ["MAY_FUND"]
+    assert about(memory, "R1") == []
+    detail = [finding["detail"] for finding in findings(memory, "R3") if finding["about"] == "TWO 09/27"][0]
+    assert "Check: the award record names another runway, with more feet than the register gives that runway and another surface" in detail
+    # "ASPHALT CONCRETE" is asphalt: one of the two words is the register's own.
+    memory.execute(sentence + "SET m.surfaces = ['ASPHALT', 'CONCRETE']")
+    derive.derive(memory)
+    assert state_of(memory, item, "TWO 09/27") == ["MAY_FUND", "RULED_OUT"]
+
+
+def test_land_is_not_pavement(memory):
+    # ONE 18/36 is POOR, and a 2024 grant names it. As built, its record speaks of design.
+    assert about(memory, "R7") == ["ONE 18/36"]
+    memory.execute("MATCH (r:AwardRecord {key: 'ASST_NON_39900010012025_069'}) SET r.pays_for = 'land acquisition'")
+    derive.derive(memory)
+    # The link to the runway stays: the record names it. What the grant pays for is said beside it.
+    assert state_of(memory, "3-99-0001-001-2025#1", "ONE 18/36") == ["FUNDS", "MAY_FUND"]
+    detail = [finding["detail"] for finding in findings(memory, "R2") if finding["about"] == "ONE 18/36"][0]
+    assert "By the record the grant(s) pay for land acquisition, not for work on the pavement." in detail
+    # And a land purchase is not "funded, not yet better".
+    assert about(memory, "R7") == []
+
+
+def test_a_grant_for_design_or_land_alone_does_not_close_the_loop(memory):
+    assert about(memory, "R8") == ["IMP 15/33"]
+    for paid in ("design", "land acquisition"):
+        memory.execute("MATCH (:Grant {key: '3-99-0014-001-2026'})-[:DESCRIBED_BY]->(r:AwardRecord) SET r.pays_for = $paid", {"paid": paid})
+        derive.derive(memory)
+        assert about(memory, "R8") == []
 
 
 def test_deriving_again_changes_nothing(memory):
@@ -134,11 +182,11 @@ def test_deriving_again_changes_nothing(memory):
 def test_derive_needs_only_the_graph(memory):
     # The statements come from the Rule nodes, in their stored order, each with its own key.
     rules = [dict(row) for row in memory.execute(derive.RULES_IN_ORDER).fetchall()]
-    assert [rule["key"] for rule in rules][:6] == ["V1", "V2", "V3", "V4", "V5", "R1"]
+    assert [rule["key"] for rule in rules][:7] == ["V1", "V2", "V3", "V4", "V5", "V6", "R1"]
     assert all("$rule" in rule["cypher"] for rule in rules)
     derive.clear(memory)
     assert graph.one(memory, "MATCH (f:Finding) RETURN count(f) AS n") == 0
-    assert graph.one(memory, "MATCH ()-[l:FUNDS|RULED_OUT|SAME_AS|MAY_BE_SAME]->() RETURN count(l) AS n") == 0
+    assert graph.one(memory, "MATCH ()-[l:EVIDENCED_BY|FUNDS|RULED_OUT|SAME_AS|MAY_BE_SAME]->() RETURN count(l) AS n") == 0
     assert graph.one(memory, "MATCH (o:Owner) RETURN count(o) AS n") == 0
     # The sources and the candidates are still there.
     assert graph.one(memory, "MATCH ()-[l:MAY_FUND]->() RETURN count(l) AS n") == 10
@@ -160,7 +208,7 @@ def test_r3_still_unknown(db):
     found = findings(db, "R3")
     assert [finding["about"] for finding in found] == ["UNK 02/20"]
     assert "The airport has 2 runways and the FAA grant file names none." in found[0]["detail"]
-    assert "No Treasury record was found" in found[0]["detail"]
+    assert "No award record was found" in found[0]["detail"]
 
 
 def test_r4_eligible_and_nothing_funded_with_the_main_runway_label(db):
@@ -279,7 +327,7 @@ def test_r11_the_text_and_the_register_disagree_is_a_check_not_a_fault(db):
     found = findings(db, "R11")
     assert [finding["about"] for finding in found] == ["RENAMED RGNL (NEW)"]
     assert found[0]["detail"] == (
-        "Check: the Treasury record names runway 13/31 at NEW in 1 sentence(s) of 1 grant(s). "
+        "Check: the award record names runway 13/31 at NEW in 1 sentence(s) of 1 grant(s). "
         "The register of 2026-11-26 lists 14/32. Listed in an earlier cycle: 13/31 (until 2026-10-29). "
         "The runway may be renumbered, new, or loosely written."
     )
@@ -323,7 +371,7 @@ def test_check_runs_every_rule_again_and_leaves_the_file_alone(store):
     report = check.check(store, CLASSES, paths.RULES, say=quiet)
     assert report["ok"] is True
     assert {row["key"]: row["in_store"] for row in report["rules"]} == {
-        "V1": 3, "V2": 2, "V3": 2, "V4": 1, "V5": 6,
+        "V1": 6, "V2": 3, "V3": 2, "V4": 2, "V5": 1, "V6": 6,
         "R1": 1, "R2": 2, "R3": 1, "R4": 2, "R5": 1, "R6": 1, "R7": 1, "R8": 1, "R9": 1, "R10": 2, "R11": 1, "R12": 1,
     }
     assert all(row["same"] for row in report["rules"])
@@ -362,12 +410,12 @@ def test_check_reports_classes_without_a_definition(store):
     assert len(report["missing_definitions"]) == 15
     assert "Airport" not in report["missing_definitions"]
     assert "Runway" not in report["missing_definitions"]
-    # The new classes are listed too, so the author sees what is still hers to write.
     for name in ("Sponsor", "Mention", "Award Record", "Owner", "Source File", "Fiscal Year"):
         assert name in report["missing_definitions"]
+    # On screen it is one line with the count, not a list of what is missing.
     text = "\n".join(lines)
-    assert "classes with a definition written by the author: 2 of 17" in text
-    assert "no definition yet: " in text
+    assert "class definitions written by the author, by hand: 2 of 17" in text
+    assert "no definition yet" not in text and "Source File" not in text
 
 
 def test_the_store_never_holds_a_definition_the_author_did_not_write(store, raw_dir, tmp_path):

@@ -3,8 +3,8 @@
 Nothing is written. The store file is the same after this command as before it. Each finding
 rule of ontology/rules.yaml is run as a plain query and its answer is compared with the
 Finding nodes that `ledger build` wrote. The verdicts are checked against their evidence.
-The command also reports on the ontology: the graph type, the links, and which classes still
-wait for the author's definition.
+The command also reports on the ontology: the graph type, the links, and in one line how many
+class definitions the author has written.
 """
 
 from __future__ import annotations
@@ -22,6 +22,9 @@ RETURN s.key AS subject, f.at AS at, f.detail AS detail, [(f)-[:BECAUSE_OF]->(e)
 
 # Each must count zero: a verdict that lost its evidence, or two verdicts that contradict.
 INVARIANTS = (
+    ("every link from a work item to its sentence stays inside the record of its own grant",
+     "MATCH (i:WorkItem)-[:EVIDENCED_BY]->(m:Mention) "
+     "WHERE NOT EXISTS { (i)<-[:HAS_ITEM]-(:Grant)-[:DESCRIBED_BY]->(:AwardRecord)-[:HAS_MENTION]->(m) } RETURN count(*) AS n"),
     ("no runway is both funded and ruled out by one work item",
      "MATCH (i:WorkItem)-[:FUNDS]->(w:Runway)<-[:RULED_OUT]-(i) RETURN count(*) AS n"),
     ("every RULED_OUT link stands on a candidate (MAY_FUND) link",
@@ -137,10 +140,8 @@ def check(store: Path, classes_path: Path, rules_path: Path, say: Callable[[str]
     else:
         say("  link kinds in the data: %d, all listed in ontology/classes.yaml" % audit["kinds"])
     missing = [row["name"] for row in report if not row["definition"]]
-    say("  classes with a definition written by the author: %d of %d" % (len(report) - len(missing), len(report)))
-    if missing:
-        say("  no definition yet: %s" % ", ".join(missing))
-        say("  The definitions are the author's to write, in ontology/classes.yaml.")
+    say("  class definitions written by the author, by hand: %d of %d (ontology/classes.yaml)" % (
+        len(report) - len(missing), len(report)))
     behind = [row["name"] for row in report if not row["store_matches_file"]]
     if behind:
         say("  the store holds an older copy of: %s. Run `ledger build` to copy the file into the graph." % ", ".join(behind))

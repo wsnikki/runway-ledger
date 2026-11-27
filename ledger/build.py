@@ -1,7 +1,7 @@
 """`ledger build`: fetch the sources and write the graph into one Relate store file.
 
-This is the only command that writes the store. It loads what the sources say, then asks the
-graph to derive its own verdicts and findings (ledger/derive.py).
+This is the only command that writes the store. It loads what the sources say, read into words,
+then asks the graph to derive its own verdicts and findings (ledger/derive.py).
 """
 
 from __future__ import annotations
@@ -139,23 +139,24 @@ def named_airport(parsed: Dict[str, object], state: str, codes: Dict[str, Dict[s
 def read_awards(grants: Sequence[Dict[str, object]], records: Dict[str, Dict[str, object]],
                 grant_airport: Dict[str, str], codes: Dict[str, Dict[str, str]],
                 airports: Dict[str, Dict[str, object]], runways: Dict[str, Dict[str, object]]) -> Dict[str, object]:
-    """Turn the award records into rows: AwardRecord, Mention, NAMES, EVIDENCED_BY.
+    """Turn the award records into rows: AwardRecord, Mention, NAMES.
 
-    Only what the text says is written. A designator is matched to a runway of the airport
-    the grant is for: first to the runways listed today, then to runways listed in an earlier
-    cycle. One that matches neither stays on the Mention as `unmatched`.
+    Only what the text holds is written: each sentence that names a runway, with its designators,
+    verb words, asset kinds, surface words and feet. A designator is looked up among the runways
+    of the airport the grant is for: first those listed today, then those listed in an earlier
+    cycle. One found in neither stays on the Mention as `unmatched`.
+
+    Which sentence belongs to which work item is not decided here: rule V1 derives it in the graph.
 
     A state block grant has no airport in the FAA file. When its record names exactly one
-    airport by code, the designators are matched at that airport, and the basis of every match
-    is 'grant text': the airport itself comes from the text.
+    airport by code, the designators are looked up at that airport.
     """
     by_airport: Dict[str, Dict[str, List[str]]] = {}
     for row in runways.values():
         if row["kind"] == "runway":
             lists = by_airport.setdefault(row["airport"], {"current": [], "former": []})
             lists["current" if row["current"] else "former"].append(row["rwy_id"])
-    out: Dict[str, object] = {"records": [], "mentions": [], "names": [], "evidence": [], "named_airports": [],
-                              "asked": 0, "found": 0}
+    out: Dict[str, object] = {"records": [], "mentions": [], "names": [], "named_airports": [], "asked": 0, "found": 0}
     for grant in grants:
         runway_items = [item for item in grant["items"] if vocab.asset_flags(item["asset"])["on_runway"]]
         if not runway_items and not grant["block_grant"]:
@@ -177,15 +178,13 @@ def read_awards(grants: Sequence[Dict[str, object]], records: Dict[str, Dict[str
             "grant": grant["key"], "key": record["id"], "fain": record["fain"], "url": awards.record_url(record["id"]),
             "listing": record.get("listing"), "recipient": record.get("recipient"), "start": record.get("start"),
             "modified": record.get("modified"), "description": record["description"],
-            "phases": parsed["phases"] or None, "design_only": parsed["design_only"], "fetched": record.get("fetched"),
+            "phases": parsed["phases"] or None, "pays_for": parsed["pays_for"], "fetched": record.get("fetched"),
         })
         lists = by_airport.get(airport, {"current": [], "former": []}) if airport else None
-        keys = {}
         for sentence in parsed["sentences"]:
             if not sentence["designators"]:
                 continue
             key = "%s#%d" % (record["id"], sentence["position"])
-            keys[sentence["position"]] = key
             unmatched = []
             linked = set()
             if lists is not None:
@@ -200,13 +199,10 @@ def read_awards(grants: Sequence[Dict[str, object]], records: Dict[str, Dict[str
             out["mentions"].append({
                 "record": record["id"], "key": key, "position": sentence["position"],
                 "name": "Runway %s" % ", ".join(sentence["designators"]),
-                "quote": sentence["text"], "kind": sentence["kind"], "designators": sentence["designators"],
-                "unmatched": unmatched or None, "feet": sentence["feet"], "phase": phase,
+                "quote": sentence["text"], "designators": sentence["designators"], "unmatched": unmatched or None,
+                "verbs": sentence["verbs"], "kinds": sentence["kinds"], "surfaces": sentence["surfaces"],
+                "feet": sentence["feet"], "phase": phase,
             })
-        for item in runway_items:
-            for match in mentions.evidence_for(item["asset"], item["verbs"], parsed["sentences"]):
-                basis = mentions.GRANT_TEXT if grant["block_grant"] else match["basis"]
-                out["evidence"].append({"item": item["key"], "mention": keys[match["position"]], "basis": basis})
     return out
 
 
@@ -317,9 +313,11 @@ def load(db, loaded: Sequence[Dict[str, object]], grants: Sequence[Dict[str, obj
     items = [dict(item, grant=grant["key"]) for grant in grants for item in grant["items"]]
     verbs = sorted({verb for item in items for verb in item["verbs"]})
     assets = sorted({item["asset"] for item in items})
-    graph.write_batches(db, graph.CREATE_WORK_TYPES, [{"key": verb, "name": verb} for verb in verbs])
+    graph.write_batches(db, graph.CREATE_WORK_TYPES, [
+        {"key": verb, "name": verb, "stems": vocab.verb_stems(verb)} for verb in verbs
+    ])
     graph.write_batches(db, graph.CREATE_ASSET_TYPES, [
-        dict(vocab.asset_flags(asset), key=asset, name=asset) for asset in assets
+        dict(vocab.asset_flags(asset), key=asset, name=asset, kinds=vocab.asset_kinds(asset)) for asset in assets
     ])
     graph.write_batches(db, graph.CREATE_WORK_ITEMS, items)
     db.execute(graph.LINK_CANDIDATES)
@@ -332,7 +330,6 @@ def load(db, loaded: Sequence[Dict[str, object]], grants: Sequence[Dict[str, obj
     graph.write_batches(db, graph.CREATE_MENTIONS, text["mentions"])
     graph.write_batches(db, graph.LINK_NAMES, text["names"])
     graph.write_batches(db, graph.LINK_NAMED_AIRPORT, text["named_airports"])
-    graph.write_batches(db, graph.LINK_EVIDENCE, text["evidence"])
     say("  %d award records for %d grants (runway work, or a state block grant), %d sentences that name a runway" % (
         text["found"], text["asked"], len(text["mentions"])))
 

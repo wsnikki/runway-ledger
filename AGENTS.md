@@ -12,14 +12,15 @@ It holds three public US sources, joined:
   Each runway has one condition grade per cycle: EXCELLENT, GOOD, FAIR, POOR or FAILED.
 - The FAA airport grants of fiscal years 2024 to 2026. A grant names an airport and a list
   of work, for example "Rehabilitate Runway". It never names the runway.
-- The Treasury record of the same grants, from USAspending.gov. Its text often has a
-  sentence such as "THIS PROJECT REHABILITATES 6,500 FEET OF EXISTING PAVED RUNWAY 18/36".
+- The award record of the same grants on USAspending.gov, whose text the FAA files. It often
+  has a sentence such as "THIS PROJECT REHABILITATES 6,500 FEET OF EXISTING PAVED RUNWAY 18/36".
 
-The load writes only what the sources say. Each sentence that names a runway is a `Mention`
-node, quoted as written. Then rules stored in the graph itself (`Rule` nodes, written in
-`ontology/rules.yaml`) derive two things:
+The load reads and looks up. Each sentence that names a runway is a `Mention` node, quoted as
+written, with the words read out of it. Then rules stored in the graph itself (`Rule` nodes,
+written in `ontology/rules.yaml`) decide:
 
-- Verdicts: the links `FUNDS` and `RULED_OUT` from a work item to a runway.
+- Verdicts: `EVIDENCED_BY` (which sentence belongs to which work item), and the links
+  `FUNDS` and `RULED_OUT` from a work item to a runway.
 - Findings: one `Finding` node per runway, airport or owner that a rule flags.
 
 Three things to hold on to:
@@ -36,7 +37,7 @@ Every one starts at a `WorkItem` and ends at a `Runway`. They are never mixed.
 
 | Link | What it is | What you may claim from it |
 |---|---|---|
-| `FUNDS` | Certain. It carries `basis`: `item sentence` (the record has a sentence for this work and it names this runway), `grant text` (another sentence of the record names it), or `only runway` (the airport has one runway). | "This work item pays for this runway." Say the basis. For `item sentence` and `grant text`, quote the sentence. `only runway` is an inference from the register: say so. A grant is not a finished repair. |
+| `FUNDS` | Certain. It carries `basis`: `item sentence` (the record has a sentence for this work and it names this runway), `grant text` (another sentence of the record names it), or `only runway` (the airport has one runway). | "This work item pays for this runway." Say the basis. For `item sentence` and `grant text`, quote the sentence. `only runway` is an inference from the register: say so. Say what the record says the grant pays for: design and land acquisition are not work on the pavement. A grant is not a finished repair. |
 | `MAY_FUND` | A candidate. The grant names the airport, and the work item points at every runway the airport has today. | Nothing about this runway. Never count it as money spent on the runway. |
 | `RULED_OUT` | The work item's own sentence names another runway of the airport, not this one. | "This work item did not pay for this runway." Quote the sentence and name the runway it does name. |
 
@@ -50,7 +51,7 @@ Do not say it was not funded.
 
 The reasons you will meet:
 
-- No Treasury record was found for the grant.
+- No award record was found for the grant.
 - The record has no sentence that names a runway for this work.
 - The sentence names a designator the register does not list for the airport today
   (for example 16/34 at Redding, where the register lists 13/31 and 17/35).
@@ -82,7 +83,7 @@ ledger mcp                          # serve the three tools below over MCP on st
 | `ruled_out` | `airport` | Which runways did the money not go to, by the record's own words? |
 
 Each answer starts with a field `answer`, one or two plain sentences. Each sentence carries
-its address: `mention` (the node), `record` and `record_url` (the Treasury record).
+its address: `mention` (the node), `record` and `record_url` (the award record on USAspending.gov).
 The shapes are in `docs/agent/evidence-json.md`. How to connect is in `docs/agent/README.md`.
 
 For free questions in Cypher, use the stock server of the Relate tool instead:
@@ -101,7 +102,7 @@ Every node has a unique `key` and a readable `name`. A runway's `name` is like `
 (Sponsor)-[:RECEIVED]->(Grant)-[:FOR_AIRPORT]->(Airport)      a state block grant has (Grant)-[:FOR_STATE]->(State) instead
 (Grant)-[:IN_YEAR]->(FiscalYear)          (Grant)-[:HAS_ITEM]->(WorkItem)-[:ON_ASSET]->(AssetType)
 (Grant)-[:DESCRIBED_BY]->(AwardRecord)-[:HAS_MENTION]->(Mention)-[:NAMES]->(Runway)
-(WorkItem)-[:EVIDENCED_BY {basis}]->(Mention)                 basis: 'item sentence' or 'grant text'
+(WorkItem)-[:EVIDENCED_BY {basis, rule}]->(Mention)           derived by rule V1; basis: 'item sentence' or 'grant text'
 (WorkItem)-[:MAY_FUND {candidates}]->(Runway)
 (WorkItem)-[:FUNDS {basis, rule}]->(Runway)                   (WorkItem)-[:RULED_OUT {basis, rule}]->(Runway)
 (Finding)-[:FROM_RULE]->(Rule)   (Finding)-[:ABOUT]->(Runway | Airport | Sponsor)   (Finding)-[:BECAUSE_OF]->(evidence)
@@ -114,8 +115,9 @@ Useful properties:
 - `Runway`: `rwy_id` (08/26), `length_ft`, `paved`, `kind` ('runway'), `current`, `closed`, `role`.
 - `ConditionReading`: `grade`, `remark`, `inspected`. `DataCycle`: `key` (the date), `latest`.
 - `Grant`: `key` (the grant number), `total_usd`, `award_date`, `summary`, `block_grant`.
-- `Mention`: `quote`, `designators` (as written), `unmatched` (designators not on the register).
-- `AwardRecord`: `url`, `description`, `design_only`. `Finding`: `detail`, `at`. `Rule`: `key`, `slug`, `says`, `cypher`.
+- `Mention`: `quote`, `designators` (as written), `unmatched` (designators not on the register), `verbs`, `kinds`, `feet`.
+- `AwardRecord`: `url`, `description`, `phases`, `pays_for` (design, construction, land acquisition, other).
+- `Finding`: `detail`, `at`. `Rule`: `key`, `slug`, `says`, `cypher`.
 
 The full list of classes and allowed links is `ontology/classes.yaml`. The engine refuses a
 link between the wrong kinds of node.

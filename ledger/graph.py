@@ -1,6 +1,12 @@
 """The Relate store: how it is opened, its schema, and the Cypher that loads it.
 
-What is written here is only what the sources say. Which runway a work item pays for
+The load writes what the sources say, read into words: airports, runways, readings, grants,
+work items, award records, and each sentence that names a runway (a Mention with the designators,
+verb words, asset kinds and feet it holds). It also writes two links that are look-ups, not
+judgements: MAY_FUND (one candidate per runway of the airport) and NAMES (the runway of that
+airport whose number a sentence writes).
+
+Which sentence belongs to which work item (EVIDENCED_BY), which runway a work item pays for
 (FUNDS, RULED_OUT), which spellings are one owner (SAME_AS, MAY_BE_SAME) and every Finding
 are derived afterwards, inside the graph, by the Cypher kept on the Rule nodes
 (see ledger/derive.py).
@@ -31,7 +37,7 @@ LABELS = (
 #                RELATE_SHARD_TARGET_BYTES (a documented variable; its default is 256 MiB). With
 #                one big shard every checkpoint rewrites the whole snapshot and the file ends
 #                at twice its content. With 1 MiB shards a checkpoint rewrites what changed.
-# Measured on the full graph: 28.6 MB with the defaults, 15.2 MB with these, against 14.2 MB
+# Measured on the full graph: 28.4 MB with the defaults, 16.7 MB with these, against 14.3 MB
 # for a copy made by `relate clone`, which holds the current state and nothing else.
 BATCH = 2000
 SHARD_BYTES = 1 << 20
@@ -266,11 +272,16 @@ MATCH (s:Sponsor {key: r.sponsor_key}), (g:Grant {key: r.key})
 CREATE (s)-[:RECEIVED]->(g)
 """
 
-CREATE_WORK_TYPES = "UNWIND $rows AS r CREATE (:WorkType {key: r.key, name: r.name})"
+# `stems`: the verb stems a sentence of an award record uses for this FAA verb (ledger/vocab.py).
+# Rule V1 compares them with the verb words of each sentence.
+CREATE_WORK_TYPES = "UNWIND $rows AS r CREATE (:WorkType {key: r.key, name: r.name, stems: r.stems})"
 
+# `kinds`: the kinds of sentence that describe this asset (surface, lighting, guidance, ...).
+# Rule V1 compares them with the kinds of each sentence.
 CREATE_ASSET_TYPES = """
 UNWIND $rows AS r
-CREATE (:AssetType {key: r.key, name: r.name, on_runway: r.on_runway, runway_surface: r.runway_surface})
+CREATE (:AssetType {key: r.key, name: r.name, on_runway: r.on_runway, runway_surface: r.runway_surface,
+                    kinds: r.kinds})
 """
 
 CREATE_WORK_ITEMS = """
@@ -302,38 +313,35 @@ MATCH (g:Grant {key: r.grant}), (f:SourceFile {key: $file})
 CREATE (g)-[:DESCRIBED_BY]->(a:AwardRecord {key: r.key, name: r.key, fain: r.fain, url: r.url,
                                              listing: r.listing, recipient: r.recipient, start: r.start,
                                              modified: r.modified, description: r.description,
-                                             phases: r.phases, design_only: r.design_only, fetched: r.fetched})
+                                             phases: r.phases, pays_for: r.pays_for, fetched: r.fetched})
 CREATE (a)-[:FROM_FILE]->(f)
 """
 
-# One Mention per sentence that names a runway by number. It holds the sentence as written.
+# One Mention per sentence that names a runway by number. It holds the sentence as written and
+# what was read out of it: the designators, the verb words, the kinds of runway asset its
+# words point to, the surface words, the feet. No Mention is tied to a work item here.
 CREATE_MENTIONS = """
 UNWIND $rows AS r
 MATCH (a:AwardRecord {key: r.record})
 CREATE (a)-[:HAS_MENTION]->(:Mention {key: r.key, name: r.name, position: r.position, quote: r.quote,
-                                      kind: r.kind, designators: r.designators, unmatched: r.unmatched,
+                                      designators: r.designators, unmatched: r.unmatched,
+                                      verbs: r.verbs, kinds: r.kinds, surfaces: r.surfaces,
                                       feet: r.feet, phase: r.phase})
 """
 
+# The runway of the grant's airport whose number the sentence writes: '8/26' is 08/26. A
+# look-up on the numbers (ledger/mentions.py, match_runway), kept with the text as written.
 LINK_NAMES = """
 UNWIND $rows AS r
 MATCH (m:Mention {key: r.mention}), (w:Runway {key: r.runway})
 CREATE (m)-[:NAMES {as_written: r.as_written}]->(w)
 """
 
-# A state block grant names no airport in the FAA file. Its Treasury record sometimes does:
+# A state block grant names no airport in the FAA file. Its award record sometimes does:
 # "THIS GRANT INCLUDES FUNDING FOR DALTON MUNICIPAL AIRPORT (DNN)". That is a statement of the
 # second source, so the link starts at the AwardRecord, not at the Grant.
 LINK_NAMED_AIRPORT = """
 UNWIND $rows AS r
 MATCH (a:AwardRecord {key: r.record}), (p:Airport {key: r.airport})
 CREATE (a)-[:NAMES_AIRPORT {as_written: r.as_written}]->(p)
-"""
-
-# Which sentence belongs to which work item is a match on asset and verb, not a fact of the
-# source. So the basis of the match sits on this link: 'item sentence' or 'grant text'.
-LINK_EVIDENCE = """
-UNWIND $rows AS r
-MATCH (i:WorkItem {key: r.item}), (m:Mention {key: r.mention})
-CREATE (i)-[:EVIDENCED_BY {basis: r.basis}]->(m)
 """

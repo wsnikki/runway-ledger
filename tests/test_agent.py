@@ -18,7 +18,7 @@ from ledger import check, cli, derive, evidence, graph, mcp_server, tools
 ROOT = Path(__file__).resolve().parent.parent
 UNEVIDENCED = (
     "MATCH (i:WorkItem {key: '3-99-0015-001-2026#1'}), (w:Runway {name: 'UNK 02/20'}) "
-    "CREATE (i)-[:FUNDS {basis: 'item sentence', rule: 'V1'}]->(w)"
+    "CREATE (i)-[:FUNDS {basis: 'item sentence', rule: 'V2'}]->(w)"
 )
 FUNDS_OF_UNK = "MATCH (:WorkItem {key: '3-99-0015-001-2026#1'})-[l:FUNDS]->() RETURN count(l) AS n"
 NO_SENTENCE = [query for says, query in check.INVARIANTS if says.startswith("every FUNDS link by text")][0]
@@ -71,7 +71,7 @@ SENTENCE_KEYS = {"quote", "names", "as_written", "not_on_register", "matched_to_
 def test_evidence_has_the_documented_shape(db):
     out = evidence.lookup(db, "TWO", "09/27")
     assert list(out) == TOP_KEYS
-    assert out["format"] == "runway-ledger/evidence/1"
+    assert out["format"] == "runway-ledger/evidence/2"
     assert list(out["money"]) == ["funds", "may_fund", "ruled_out"]
     assert json.loads(json.dumps(out)) == out  # plain values only
 
@@ -86,7 +86,9 @@ def test_evidence_of_the_runway_the_money_did_not_go_to(db):
     assert lighting["work"] == "Install Runway Lighting" and "rules nothing out" in lighting["why_open"]
     entry = out["money"]["ruled_out"][0]
     assert entry["on_runway_surface"] is True
-    assert entry["grant"] == "3-99-0002-001-2026" and entry["rule"] == "V4" and entry["funds_instead"] == ["04/22"]
+    assert entry["grant"] == "3-99-0002-001-2026" and entry["rule"] == "V5" and entry["funds_instead"] == ["04/22"]
+    # What the record says the grant pays for travels with every entry.
+    assert entry["record_pays_for"] == "construction" and entry["design_only"] is False
     sentence = entry["sentences"][0]
     assert set(sentence) == SENTENCE_KEYS
     assert "RUNWAY 4/22" in sentence["quote"]
@@ -100,7 +102,7 @@ def test_evidence_of_the_runway_the_money_did_not_go_to(db):
 def test_evidence_of_the_runway_the_money_went_to(db):
     out = evidence.lookup(db, "TWO", "04/22")
     entry = [entry for entry in out["money"]["funds"] if entry["on_runway_surface"]][0]
-    assert entry["basis"] == "item sentence" and entry["rule"] == "V1"
+    assert entry["basis"] == "item sentence" and entry["rule"] == "V2"
     assert entry["sentences"][0]["names"] == ["04/22"]
     assert out["money"]["ruled_out"] == []
 
@@ -110,7 +112,7 @@ def test_evidence_keeps_a_candidate_a_candidate(db):
     assert out["counts"]["funds"] == 0 and out["counts"]["ruled_out"] == 0 and out["counts"]["may_fund"] == 1
     entry = out["money"]["may_fund"][0]
     assert entry["candidates"] == 2 and entry["sentences"] == []
-    assert entry["why_open"] == "No Treasury record was found for this grant."
+    assert entry["why_open"] == "No award record was found for this grant."
     assert "basis" not in entry
 
 
@@ -137,7 +139,7 @@ def test_which_runway_names_the_runway_and_quotes_the_sentence(db):
     out = tools.which_runway(db, " 3-99-0002-001-2026 ")
     assert out["found"] and out["answer"].startswith("FUNDS TWO 04/22.")
     item = [item for item in out["runway_work_items"] if item["on_runway_surface"]][0]
-    assert item["funds"] == [{"airport": "TWO", "runway": "04/22", "basis": "item sentence", "rule": "V1", "last_reported": item["funds"][0]["last_reported"]}]
+    assert item["funds"] == [{"airport": "TWO", "runway": "04/22", "basis": "item sentence", "rule": "V2", "last_reported": item["funds"][0]["last_reported"]}]
     assert [link["runway"] for link in item["ruled_out"]] == ["09/27"]
     assert item["ruled_out"][0]["last_reported"] == "POOR"
     assert "RUNWAY 4/22" in item["sentences"][0]["quote"]
@@ -146,7 +148,7 @@ def test_which_runway_names_the_runway_and_quotes_the_sentence(db):
 def test_which_runway_says_when_the_record_does_not_say(db):
     out = tools.which_runway(db, "3-99-0015-001-2026")
     assert out["answer"].startswith("The record does not say which runway.")
-    assert "No Treasury record was found" in out["answer"]
+    assert "No award record was found" in out["answer"]
     item = out["runway_work_items"][0]
     assert item["funds"] == [] and item["ruled_out"] == []
     assert [link["runway"] for link in item["may_fund"]] == ["02/20", "11/29"]
@@ -185,7 +187,7 @@ def test_ruled_out_lists_each_link_with_its_sentence(db):
     assert out["answer"].startswith("1 RULED_OUT link(s) at TWO, on runway(s) 09/27.")
     assert {row["runway"] for row in out["ruled_out"]} == {"09/27"}
     for row in out["ruled_out"]:
-        assert row["funds_instead"] == ["04/22"] and row["rule"] == "V4"
+        assert row["funds_instead"] == ["04/22"] and row["rule"] == "V5"
         assert row["sentences"] and all(sentence["names"] == ["04/22"] for sentence in row["sentences"])
     assert [(runway["runway"], runway["ruled_out_links"]) for runway in out["runways_today"]] == [("04/22", 0), ("09/27", 1)]
 

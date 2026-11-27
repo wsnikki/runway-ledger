@@ -42,18 +42,20 @@ for (const [name, cypher] of Object.entries(data.parity.verdicts)) {
   verdicts[name] = run(db, cypher, { airports: data.meta.airports }).rows;
 }
 
-// The queries that draw a runway, for each case of the page.
+// The queries that draw one case of the page: a runway, or for rule R12 the path of one owner.
 function draw(one) {
   const answers = {};
+  if (one.owner) {
+    for (const name of data.parity.owner) answers[name] = run(db, data.queries[name], { owner: one.owner }).rows;
+    return answers;
+  }
   const params = { airport: one.airport, runway: one.runway };
   answers.grants = run(db, data.queries.grants, params).rows;
   answers.owners = run(db, data.queries.owners, params).rows;
   params.grants = answers.grants.map((row) => row.grant);
   params.subjects = [one.runway, one.airport].concat(answers.owners.map((row) => row.key));
-  for (const name of data.parity.queries) {
-    if (!(name in answers) && name !== "flagged" && name !== "counts") {
-      answers[name] = run(db, data.queries[name], params).rows;
-    }
+  for (const name of data.parity.runway) {
+    if (!(name in answers)) answers[name] = run(db, data.queries[name], params).rows;
   }
   return answers;
 }
@@ -61,8 +63,12 @@ function draw(one) {
 const cases = {};
 for (const one of data.meta.cases) cases[one.name] = draw(one);
 
-const lists = { counts: run(db, data.queries.counts).rows, flagged: {} };
-for (const row of lists.counts) lists.flagged[row.rule] = run(db, data.queries.flagged, { rule: row.rule }).rows;
+// The rule counts, and for each rule the list of runways, airports or owners it flags.
+const lists = { counts: run(db, data.queries.counts).rows };
+for (const name of data.parity.lists) {
+  lists[name] = {};
+  for (const row of lists.counts) lists[name][row.rule] = run(db, data.queries[name], { rule: row.rule }).rows;
+}
 
 // Remove one sentence of the opening case, derive, look, put it back, derive, look.
 const first = data.meta.cases[0];

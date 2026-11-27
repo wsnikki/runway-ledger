@@ -145,22 +145,39 @@ def test_a_candidate_link_carries_no_verdict(db):
     assert values(db, "MATCH ()-[l:MAY_FUND]->() UNWIND keys(l) AS k RETURN DISTINCT k") == ["candidates"]
 
 
-# --- what the Treasury record says ------------------------------------------------------------
+# --- what the award record says ---------------------------------------------------------------
 
-def test_a_mention_holds_the_sentence_as_written(db):
+def test_a_mention_holds_the_sentence_as_written_and_the_words_read_out_of_it(db):
     row = db.execute(
         "MATCH (g:Grant {key: '3-99-0002-001-2026'})-[:DESCRIBED_BY]->(r:AwardRecord)-[:HAS_MENTION]->(m:Mention) "
-        "RETURN r.key AS record, r.url AS url, m.key AS key, m.quote AS quote, m.designators AS designators, "
-        "m.feet AS feet, m.kind AS kind, m.unmatched AS unmatched, m.phase AS phase"
+        "RETURN r.key AS record, r.url AS url, r.pays_for AS pays_for, m.key AS key, m.quote AS quote, "
+        "m.designators AS designators, m.verbs AS verbs, m.kinds AS kinds, m.surfaces AS surfaces, "
+        "m.feet AS feet, m.unmatched AS unmatched, m.phase AS phase"
     ).fetchone()
     assert dict(row) == {
         "record": "ASST_NON_39900020012026_069",
         "url": "https://www.usaspending.gov/award/ASST_NON_39900020012026_069",
+        "pays_for": "construction",
         "key": "ASST_NON_39900020012026_069#1",
         "quote": "THIS PROJECT RESEALS 3,000 FEET OF EXISTING RUNWAY 4/22 PAVEMENT AT A NONPRIMARY AIRPORT TO EXTEND ITS USEFUL LIFE",
-        "designators": ["4/22"], "feet": 3000, "kind": "surface", "unmatched": None,
+        "designators": ["4/22"], "verbs": ["RESEALS"], "kinds": ["surface"], "surfaces": [],
+        "feet": 3000, "unmatched": None,
         "phase": "THIS GRANT FUNDS THE FINAL PHASE, WHICH CONSISTS OF CONSTRUCTION",
     }
+
+
+def test_the_load_ties_no_sentence_to_a_work_item_the_rule_does(memory):
+    """The load writes the words. The link from a work item to its sentence is made by rule V1."""
+    made = records(memory, "MATCH (:WorkItem)-[e:EVIDENCED_BY]->(:Mention) RETURN e.rule AS rule, e.basis AS basis, count(*) AS links ORDER BY basis")
+    assert made == [{"rule": "V1", "basis": "grant text", "links": 2}, {"rule": "V1", "basis": "item sentence", "links": 4}]
+    # The two word lists the rule compares are in the graph, on the nodes the work item points at.
+    assert values(memory, "MATCH (v:WorkType {key: 'Reseal'}) RETURN v.stems") == [["RESEAL", "RESURFAC", "SEAL"]]
+    assert values(memory, "MATCH (t:AssetType {key: 'Runway Lighting'}) RETURN t.kinds") == [["lighting"]]
+    # Take every such link away and run the stored Cypher of V1 alone: the same links come back.
+    memory.execute("MATCH ()-[e:EVIDENCED_BY]->() DELETE e")
+    assert values(memory, "MATCH ()-[e:EVIDENCED_BY]->() RETURN count(e)") == [0]
+    memory.execute(values(memory, "MATCH (r:Rule {key: 'V1'}) RETURN r.cypher")[0], {"rule": "V1"})
+    assert records(memory, "MATCH (:WorkItem)-[e:EVIDENCED_BY]->(:Mention) RETURN e.rule AS rule, e.basis AS basis, count(*) AS links ORDER BY basis") == made
 
 
 def test_a_mention_names_the_runway_and_the_work_item_points_at_the_mention(db):
@@ -195,14 +212,14 @@ def test_funds_links_carry_their_basis_and_the_rule_that_made_them(db):
         "RETURN i.key AS item, w.name AS runway, l.basis AS basis, l.rule AS rule ORDER BY item",
     )
     assert links == [
-        {"item": "3-98-SBGP-002-2026#1", "runway": "BLN 16/34", "basis": "grant text", "rule": "V2"},
-        {"item": "3-99-0001-001-2025#1", "runway": "ONE 18/36", "basis": "item sentence", "rule": "V1"},
-        {"item": "3-99-0001-002-2026#1", "runway": "ONE 18/36", "basis": "only runway", "rule": "V3"},
-        {"item": "3-99-0002-001-2026#1", "runway": "TWO 04/22", "basis": "item sentence", "rule": "V1"},
-        {"item": "3-99-0002-001-2026#2", "runway": "TWO 04/22", "basis": "grant text", "rule": "V2"},
+        {"item": "3-98-SBGP-002-2026#1", "runway": "BLN 16/34", "basis": "grant text", "rule": "V3"},
+        {"item": "3-99-0001-001-2025#1", "runway": "ONE 18/36", "basis": "item sentence", "rule": "V2"},
+        {"item": "3-99-0001-002-2026#1", "runway": "ONE 18/36", "basis": "only runway", "rule": "V4"},
+        {"item": "3-99-0002-001-2026#1", "runway": "TWO 04/22", "basis": "item sentence", "rule": "V2"},
+        {"item": "3-99-0002-001-2026#2", "runway": "TWO 04/22", "basis": "grant text", "rule": "V3"},
         # The text names 13/31, which is gone. The link rests on 'only runway': an inference.
-        {"item": "3-99-0005-002-2026#1", "runway": "NEW 14/32", "basis": "only runway", "rule": "V3"},
-        {"item": "3-99-0014-001-2026#1", "runway": "IMP 15/33", "basis": "item sentence", "rule": "V1"},
+        {"item": "3-99-0005-002-2026#1", "runway": "NEW 14/32", "basis": "only runway", "rule": "V4"},
+        {"item": "3-99-0014-001-2026#1", "runway": "IMP 15/33", "basis": "item sentence", "rule": "V2"},
     ]
 
 
@@ -211,7 +228,7 @@ def test_the_runway_the_sentence_does_not_name_is_ruled_out(db):
         db,
         "MATCH (i:WorkItem)-[l:RULED_OUT]->(w:Runway) RETURN i.key AS item, w.name AS runway, l.basis AS basis, l.rule AS rule",
     )
-    assert links == [{"item": "3-99-0002-001-2026#1", "runway": "TWO 09/27", "basis": "item sentence", "rule": "V4"}]
+    assert links == [{"item": "3-99-0002-001-2026#1", "runway": "TWO 09/27", "basis": "item sentence", "rule": "V5"}]
 
 
 def test_the_weaker_grant_text_rules_nothing_out(db):

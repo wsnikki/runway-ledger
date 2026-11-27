@@ -1,0 +1,13 @@
+R12 one-owner-two-airports. One owner, a poor runway with nothing funded here and runway money for certain there
+5 findings, showing 5.
+  COUNTY OF SAN BERNARDINO
+      This owner has 1 runway(s) last reported POOR or FAILED with no runway work funded (DAG 04/22), and runway surface money for certain at another of its airports (APV 18/36): 1 work item(s) in 1 grant(s). Owner and recipient are matched by: the same spelling.
+  LANDER COUNTY
+      This owner has 1 runway(s) last reported POOR or FAILED with no runway work funded (BAM 13/31), and runway surface money for certain at another of its airports (TMT 01/19): 2 work item(s) in 2 grant(s). Owner and recipient are matched by: SAME_AS.
+  NAVAJO NATION C/O NAVAJO DOT
+      This owner has 1 runway(s) last reported POOR or FAILED with no runway work funded (RQE 03/21), and runway surface money for certain at another of its airports (T03 15/33): 1 work item(s) in 1 grant(s). Owner and recipient are matched by: MAY_BE_SAME.
+  NYE COUNTY
+      This owner has 1 runway(s) last reported POOR or FAILED with no runway work funded (TPH 11/29), and runway surface money for certain at another of its airports (BTY 17/35): 1 work item(s) in 1 grant(s). Owner and recipient are matched by: SAME_AS.
+  STATE OF VERMONT
+      This owner has 1 runway(s) last reported POOR or FAILED with no runway work funded (CDA 02/20), and runway surface money for certain at another of its airports (FSO 18/36, MVL 01/19, RUT 01/19, RUT 13/31, VSF 05/23): 8 work item(s) in 5 grant(s). Owner and recipient are matched by: the same spelling.
+Other rules: R1 6  R2 17  R3 7  R4 45  R5 102  R6 33  R7 1  R8 21  R9 314  R10 93  R11 35

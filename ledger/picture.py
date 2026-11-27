@@ -236,7 +236,7 @@ def render(found: Dict[str, object]) -> str:
         '<rect width="100%" height="100%" fill="#FFFFFF"/>',
         '<text x="24" y="38" font-size="22" font-weight="700" fill="#1A1A1A">Why is runway %s flagged?</text>' % escape(runway["name"]),
         '<text x="24" y="62" font-size="13" fill="#546E7A">%s, %s %s. The FAA grant file names the airport and the work, never the runway. '
-        'The quoted sentence is from the Treasury record.</text>' % (
+        'The quoted sentence is from the award record on USAspending.gov.</text>' % (
             escape(airport["name"]), escape(airport["city"]), escape(airport["state"] or "")),
         '<text x="24" y="82" font-size="12" fill="#546E7A">Last reported %s.%s</text>' % (
             escape(str(last.get("grade") or "with no grade")), escape(remark)),
@@ -315,7 +315,7 @@ def render(found: Dict[str, object]) -> str:
     line = '<line x1="24" y1="%d" x2="74" y2="%d" stroke="%s" stroke-width="%s"%s/>'
     words = '<text x="86" y="%d" font-size="12" fill="#1A1A1A">%s</text>'
     out.append(line % (legend_y, legend_y, GREEN, "2.4", ""))
-    out.append(words % (legend_y + 4, "FUNDS: certain. A sentence of the Treasury record names the runway, or it is the only runway of the airport."))
+    out.append(words % (legend_y + 4, "FUNDS: certain. A sentence of the award record names the runway, or it is the only runway of the airport."))
     out.append(line % (legend_y + 22, legend_y + 22, ORANGE, "2.4", ' stroke-dasharray="7 5"'))
     out.append(words % (legend_y + 26, "MAY_FUND: a candidate. The airport has several runways and no sentence settles which."))
     out.append(line % (legend_y + 44, legend_y + 44, GREY, "1.8", ' stroke-dasharray="2 4"'))

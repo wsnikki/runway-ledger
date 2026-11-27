@@ -1,10 +1,21 @@
 # Runway Ledger: the rules. Every judgement in the graph is made by the Cypher in this file.
 #
-# `ledger build` loads what the sources say, copies each entry below onto a Rule node, and then
-# runs the stored Cypher in the order written here (ledger/derive.py). Nothing else decides.
+# `ledger build` loads the sources, copies each entry below onto a Rule node, and then runs the
+# stored Cypher in the order written here (ledger/derive.py).
 #
-#   verdicts  V1..  write a link: FUNDS, RULED_OUT, SAME_AS, MAY_BE_SAME. Each link carries the
-#                   id of the rule that made it and the basis it rests on.
+# What is done where:
+#   the load (Python)  reads text into words and looks numbers up. For each sentence of an award
+#                      record that names a runway it writes a Mention node with the designators as
+#                      written, the verb words, the kinds of runway asset its words point to, the
+#                      surface words and the feet (ledger/mentions.py). It writes NAMES from the
+#                      sentence to the runway of the airport that carries that number ('8/26' is
+#                      08/26), and MAY_FUND from a runway work item to each runway of its airport.
+#   these rules        decide. Which sentence belongs to which work item (V1), which runway a work
+#                      item pays for (V2, V3, V4), what a sentence rules out (V5), which spellings
+#                      are one owner (V6), and every finding (R1 to R12).
+#
+#   verdicts  V1..  write a link: EVIDENCED_BY, FUNDS, RULED_OUT, SAME_AS, MAY_BE_SAME. Each link
+#                   carries the id of the rule that made it and the basis it rests on.
 #   rules     R1..  each lists the things it flags. A rule ends by naming four values:
 #                     subject   the node the finding is about
 #                     evidence  the list of nodes the finding rests on
@@ -16,17 +27,22 @@
 #
 # The only parameter is $rule, the id of the entry itself.
 #
+# "The award record" is the record of a grant on USAspending.gov. Its text is filed by the FAA.
+#
 # Three kinds of link go from money to a runway. They are never mixed.
 #   MAY_FUND   a candidate. Written by the load, straight from the FAA files: the grant names
 #              the airport and the work, so the work item points at each runway the airport has.
 #              Never edited.
 #   FUNDS      certain, with a basis:
-#                'item sentence'  the Treasury record has a sentence for this work item and it
+#                'item sentence'  the award record has a sentence for this work item and it
 #                                 names this runway
 #                'grant text'     the record names this runway, in another sentence on runway work
 #                'only runway'    the airport has one runway. This is an inference from the
 #                                 register, not a statement of the grant.
 #   RULED_OUT  the item's own sentence names another runway of the airport, not this one.
+#
+# A FUNDS link says which runway. What the grant pays for there (design, construction, land
+# acquisition) is the record's `pays_for`, read from its phase sentences; the rules below say it.
 #
 # A finding is a reason to look, not a verdict on anyone. Condition grades are "last reported"
 # values: a POOR grade is the inspector's word on the pavement, not a statement that the runway
@@ -34,19 +50,45 @@
 
 verdicts:
   - id: V1
+    name: sentence-of-the-work-item
+    about: WorkItem
+    title: Which sentence of the award record belongs to which work item
+    says: >-
+      The FAA grant file lists the work ("Rehabilitate Runway") and the award record describes
+      it in sentences, in another order. A sentence is the work item's own when it is about the
+      same kind of runway asset (the kinds on the item's AssetType) and its verb is one of the
+      item's verbs (the stems on the item's WorkType): basis 'item sentence'. When the item has
+      no such sentence, a sentence of the record about the same kind of asset stands in, and
+      failing that any sentence of the record about runway work: basis 'grant text'. In a state
+      block grant the basis is always 'grant text', because the airport itself comes from the text.
+    cypher: |
+      MATCH (g:Grant)-[:HAS_ITEM]->(i:WorkItem)-[:ON_ASSET]->(t:AssetType {on_runway: true})
+      MATCH (g)-[:DESCRIBED_BY]->(:AwardRecord)-[:HAS_MENTION]->(m:Mention)
+      WHERE size(m.kinds) > 0
+      WITH g, i, m,
+           any(kind IN m.kinds WHERE kind IN t.kinds) AS same_asset,
+           any(word IN m.verbs WHERE EXISTS {
+             MATCH (i)-[:OF_TYPE]->(v:WorkType) WHERE any(stem IN v.stems WHERE word STARTS WITH stem) }) AS same_verb
+      WITH g, i, m, CASE WHEN same_asset AND same_verb THEN 1 WHEN same_asset THEN 2 ELSE 3 END AS rank
+      WITH g, i, min(rank) AS best, collect({mention: m, rank: rank}) AS found
+      UNWIND [f IN found WHERE f.rank = best] AS f
+      WITH g, i, best, f.mention AS m
+      CREATE (i)-[:EVIDENCED_BY {basis: CASE WHEN best = 1 AND NOT g.block_grant THEN 'item sentence' ELSE 'grant text' END,
+                                 rule: $rule}]->(m)
+
+  - id: V2
     name: funds-by-item-sentence
     about: WorkItem
     title: The record's sentence for this work item names the runway
     says: >-
-      A work item has a sentence in the Treasury record about the same kind of asset with the
-      same verb, and that sentence names a runway the airport has today. The work item FUNDS
-      that runway.
+      A work item has a sentence of its own in the award record (rule V1), and that sentence
+      names a runway the airport has today. The work item FUNDS that runway.
     cypher: |
       MATCH (i:WorkItem)-[:EVIDENCED_BY {basis: 'item sentence'}]->(:Mention)-[:NAMES]->(w:Runway {current: true})
       WITH DISTINCT i, w
       CREATE (i)-[:FUNDS {basis: 'item sentence', rule: $rule}]->(w)
 
-  - id: V2
+  - id: V3
     name: funds-by-grant-text
     about: WorkItem
     title: Another sentence of the record names the runway
@@ -60,7 +102,7 @@ verdicts:
       WHERE NOT EXISTS { (i)-[:FUNDS]->(w) }
       CREATE (i)-[:FUNDS {basis: 'grant text', rule: $rule}]->(w)
 
-  - id: V3
+  - id: V4
     name: funds-only-runway
     about: WorkItem
     title: The airport has one runway, and no sentence names it
@@ -73,17 +115,20 @@ verdicts:
       WHERE NOT EXISTS { (i)-[:FUNDS]->(w) }
       CREATE (i)-[:FUNDS {basis: 'only runway', rule: $rule}]->(w)
 
-  - id: V4
+  - id: V5
     name: ruled-out-by-item-sentence
     about: WorkItem
     title: The item's own sentence names another runway
     says: >-
       A work item has several candidate runways. Its own sentence in the record names one or
       more of them, and every designator in it is a runway the airport has today. Each
-      candidate the sentence does not name is RULED_OUT. Two kinds of sentence rule nothing
-      out: one that names a designator the register does not list today, and one that gives
-      more feet of work than the runways it names are long (by more than 15 percent), because
-      the work may then cover more than it names.
+      candidate the sentence does not name is RULED_OUT. Three kinds of sentence rule nothing
+      out: one that names a designator the register does not list today; one that gives more
+      feet of work than the runways it names are long (by more than 15 percent), because the
+      work may then cover more than it names; and one that differs from the register on both
+      the length and the surface of the runway it names (more feet than the runway is long,
+      and CONCRETE or ASPHALT where the register lists the other), because the sentence and
+      the register may then not mean the same runway.
     cypher: |
       MATCH (i:WorkItem)-[:MAY_FUND]->(w:Runway)
       WHERE EXISTS { (i)-[:FUNDS {basis: 'item sentence'}]->(:Runway) }
@@ -94,12 +139,17 @@ verdicts:
         }
         AND NOT EXISTS {
           MATCH (i)-[:EVIDENCED_BY {basis: 'item sentence'}]->(m:Mention)
-          WHERE m.kind CONTAINS 'surface' AND m.feet IS NOT NULL
+          WHERE 'surface' IN m.kinds AND m.feet IS NOT NULL
             AND m.feet > 1.15 * reduce(total = 0, length IN [(m)-[:NAMES]->(n:Runway) | coalesce(n.length_ft, 0)] | total + length)
+        }
+        AND NOT EXISTS {
+          MATCH (i)-[:EVIDENCED_BY {basis: 'item sentence'}]->(m:Mention)-[:NAMES]->(n:Runway)
+          WHERE m.feet > n.length_ft AND size(m.surfaces) > 0
+            AND NOT any(said IN m.surfaces WHERE n.surface CONTAINS left(said, 4))
         }
       CREATE (i)-[:RULED_OUT {basis: 'item sentence', rule: $rule}]->(w)
 
-  - id: V5
+  - id: V6
     name: one-owner-two-spellings
     about: Owner
     title: Two spellings that meet at an airport point at one owner
@@ -133,8 +183,8 @@ rules:
     title: Poor or failed, the airport got runway money, and the record names another runway
     says: >-
       A paved runway at an open public-use airport is last reported POOR or FAILED. Runway
-      surface work was funded at its airport. The Treasury record of every such work item
-      names another runway of the airport and not this one, so each is RULED_OUT for this runway.
+      surface work was funded at its airport. The award record of every such work item names
+      another runway of the airport and not this one, so each is RULED_OUT for this runway.
     cypher: |
       MATCH (c:DataCycle {latest: true})<-[:IN_CYCLE]-(d:ConditionReading)
             <-[:HAS_READING]-(w:Runway {kind: 'runway', paved: true, closed: false})
@@ -149,25 +199,32 @@ rules:
         }
       MATCH (i)-[:FUNDS]->(named:Runway)
       MATCH (i)-[:EVIDENCED_BY {basis: 'item sentence'}]->(m:Mention)
+      OPTIONAL MATCH (g)-[:DESCRIBED_BY]->(record:AwardRecord)
       WITH w, d, c, a, collect(DISTINCT i) AS items, collect(DISTINCT g) AS grants,
-           collect(DISTINCT m) AS sentences, collect(DISTINCT named) AS named
+           collect(DISTINCT m) AS sentences, collect(DISTINCT named) AS named,
+           collect(DISTINCT coalesce(record.pays_for, 'not said')) AS paid
       WITH w AS subject, [d] + items + grants + sentences + named AS evidence, c.key AS at,
            d.grade + ' on ' + c.key + '. ' + a.arpt_id + ' got runway surface money: ' +
            toString(size(items)) + ' work item(s) in ' + toString(size(grants)) + ' grant(s). ' +
-           'The Treasury record names runway ' +
+           'The award record names runway ' +
            reduce(text = '', n IN named | text + CASE WHEN text = '' THEN '' ELSE ', ' END + n.rwy_id) +
-           ', not ' + w.rwy_id + '. This runway is ' + w.role + '.' +
+           ', not ' + w.rwy_id + '.' +
+           CASE WHEN paid = ['land acquisition'] THEN ' By the record the grant(s) pay for land acquisition, not for work on the pavement.'
+                WHEN paid = ['design'] THEN ' By the record the grant(s) pay for design only.'
+                ELSE '' END +
+           ' This runway is ' + w.role + '.' +
            CASE WHEN w.part_paved THEN ' It is paved in part only (' + w.surface + ').' ELSE '' END AS detail
 
   - id: R2
     name: named-by-the-record
     about: Runway
-    title: Poor or failed, and the Treasury record names this runway
+    title: Poor or failed, and the award record names this runway
     says: >-
       A paved runway at an open public-use airport is last reported POOR or FAILED, and a
-      runway surface work item FUNDS it because the Treasury record names it. A small grant,
-      or a record that speaks only of design, is likely design or one phase, not a finished
-      repair.
+      runway work item FUNDS it because the award record names it. The finding says what the
+      record says the grant pays for. Land acquisition is not work on the pavement. A small
+      grant, or a record that speaks only of design, is likely design or one phase, not a
+      finished repair.
     cypher: |
       MATCH (c:DataCycle {latest: true})<-[:IN_CYCLE]-(d:ConditionReading)
             <-[:HAS_READING]-(w:Runway {kind: 'runway', paved: true, closed: false})
@@ -181,17 +238,19 @@ rules:
       WITH w, d, c, a, collect(DISTINCT i) AS items, collect(DISTINCT g) AS grants,
            collect(DISTINCT m) AS sentences, collect(DISTINCT fu.basis) AS bases,
            min(g.award_date) AS first_award, max(g.total_usd) AS largest,
-           collect(DISTINCT record.design_only) AS design, collect(DISTINCT g.block_grant) AS block
+           collect(DISTINCT coalesce(record.pays_for, 'not said')) AS paid, collect(DISTINCT g.block_grant) AS block
       WITH w AS subject, [d] + items + grants + sentences AS evidence, c.key AS at,
-           d.grade + ' on ' + c.key + '. The Treasury record names this runway: ' +
-           toString(size(items)) + ' runway surface work item(s) in ' + toString(size(grants)) +
+           d.grade + ' on ' + c.key + '. The award record names this runway: ' +
+           toString(size(items)) + ' work item(s) in ' + toString(size(grants)) +
            ' grant(s) for ' + a.arpt_id + ', the first awarded ' + toString(first_award) + '.' +
-           CASE WHEN design = [true] THEN ' Likely design or one phase: the record speaks only of design.'
+           CASE WHEN paid = ['land acquisition'] THEN ' By the record the grant(s) pay for land acquisition, not for work on the pavement.'
+                WHEN paid = ['design'] THEN ' Likely design or one phase: the record speaks only of design.'
+                WHEN all(p IN paid WHERE p IN ['design', 'land acquisition']) THEN ' By the record the grant(s) pay for design and land acquisition, not yet for work on the pavement.'
                 WHEN largest < 300000 THEN ' Likely design or one phase: no grant is above $300,000.'
                 ELSE ' The work may be unfinished, or the grade may not be updated yet.' END +
            CASE WHEN 'item sentence' IN bases THEN ''
                 WHEN block = [true]
-                THEN ' This is a state block grant: the FAA grant file names no airport, and the Treasury record names this airport and this runway.'
+                THEN ' This is a state block grant: the FAA grant file names no airport, and the award record names this airport and this runway.'
                 ELSE ' The match rests on the grant text, not on a sentence of the work item itself.' END +
            ' This runway is ' + w.role + '.' +
            CASE WHEN w.part_paved THEN ' It is paved in part only (' + w.surface + ').' ELSE '' END AS detail
@@ -204,7 +263,7 @@ rules:
       A paved runway at an open public-use airport is last reported POOR or FAILED. Runway
       surface work was funded at its airport, which has several runways. No work item FUNDS
       this runway, and at least one work item is still a candidate for it: the FAA grant file
-      names no runway, and the Treasury record is missing, gives no number, names a designator
+      names no runway, and the award record is missing, gives no number, names a designator
       the register does not list, or names another runway in a way that rules nothing out.
     cypher: |
       MATCH (c:DataCycle {latest: true})<-[:IN_CYCLE]-(d:ConditionReading)
@@ -223,6 +282,10 @@ rules:
            collect(DISTINCT m) AS sentences, max(candidate.candidates) AS candidates,
            count(DISTINCT CASE WHEN NOT EXISTS { (g)-[:DESCRIBED_BY]->(:AwardRecord) } THEN g END) AS no_record,
            count(DISTINCT CASE WHEN EXISTS { (i)-[:FUNDS]->(:Runway) } THEN i END) AS named_elsewhere,
+           count(DISTINCT CASE WHEN EXISTS {
+             MATCH (m)-[:NAMES]->(n:Runway)
+             WHERE m.feet > n.length_ft AND size(m.surfaces) > 0
+               AND NOT any(said IN m.surfaces WHERE n.surface CONTAINS left(said, 4)) } THEN m END) AS other_fit,
            reduce(all = [], x IN collect(DISTINCT coalesce(m.unmatched, []) +
              [(m)-[n:NAMES]->(:Runway {current: false}) | n.as_written]) | all + x) AS unlisted
       WITH w AS subject, [d] + items + grants + sentences AS evidence, c.key AS at,
@@ -230,15 +293,18 @@ rules:
            toString(size(grants)) + ' grant(s) for ' + a.arpt_id + ' may have paid for this runway or for another one. ' +
            'The airport has ' + toString(candidates) + ' runways and the FAA grant file names none.' +
            CASE WHEN size(unlisted) > 0
-                THEN ' The Treasury record names runway ' +
+                THEN ' The award record names runway ' +
                      reduce(text = '', n IN unlisted | text + CASE WHEN text = '' OR text CONTAINS n THEN '' ELSE ', ' END +
                             CASE WHEN text CONTAINS n THEN '' ELSE n END) +
                      ', which the register does not list today.'
-                WHEN no_record = size(grants) THEN ' No Treasury record was found for the grant(s).'
+                WHEN no_record = size(grants) THEN ' No award record was found for the grant(s).'
+                WHEN other_fit > 0
+                THEN ' Check: the award record names another runway, with more feet than the register gives that runway ' +
+                     'and another surface. So nothing is ruled out.'
                 WHEN named_elsewhere > 0
-                THEN ' The Treasury record names another runway, but not in a way that rules this one out: ' +
+                THEN ' The award record names another runway, but not in a way that rules this one out: ' +
                      'it gives more feet than that runway is long, or it rests on the grant text only.'
-                ELSE ' The Treasury record does not settle which.' END +
+                ELSE ' The award record does not settle which.' END +
            ' This runway is ' + w.role + '.' AS detail
 
   - id: R4
@@ -334,7 +400,8 @@ rules:
     says: >-
       A runway surface work item FUNDS a runway, by the record's sentence or because it is the
       only runway. The grant was awarded at least two years before the latest data cycle, and
-      the runway is still last reported POOR or FAILED. A small grant, or a record that speaks
+      the runway is still last reported POOR or FAILED. A grant whose record pays for land
+      acquisition is not counted: land is not pavement. A small grant, or a record that speaks
       only of design, is likely design or one phase.
     cypher: |
       MATCH (c:DataCycle {latest: true})<-[:IN_CYCLE]-(d:ConditionReading)
@@ -344,17 +411,18 @@ rules:
       MATCH (g:Grant)-[:HAS_ITEM]->(i:WorkItem)-[fu:FUNDS]->(w)
       WHERE EXISTS { (i)-[:ON_ASSET]->(:AssetType {runway_surface: true}) }
         AND g.award_date <= c.effective - duration('P2Y')
+        AND NOT EXISTS { (g)-[:DESCRIBED_BY]->(:AwardRecord {pays_for: 'land acquisition'}) }
       OPTIONAL MATCH (g)-[:DESCRIBED_BY]->(record:AwardRecord)
       OPTIONAL MATCH (i)-[:EVIDENCED_BY]->(m:Mention)-[:NAMES]->(w)
       WITH w, d, c, collect(DISTINCT i) AS items, collect(DISTINCT g) AS grants, collect(DISTINCT m) AS sentences,
            collect(DISTINCT fu.basis) AS bases, min(g.award_date) AS first_award, max(g.total_usd) AS largest,
-           collect(DISTINCT coalesce(record.design_only, false)) AS design
+           collect(DISTINCT coalesce(record.pays_for, 'not said')) AS paid
       WITH w AS subject, [d] + items + grants + sentences AS evidence, c.key AS at,
            d.grade + ' on ' + c.key + '. Runway surface work was funded for certain (basis: ' +
            reduce(text = '', b IN bases | text + CASE WHEN text = '' THEN '' ELSE ', ' END + b) + '): ' +
            toString(size(items)) + ' work item(s) in ' + toString(size(grants)) + ' grant(s), the first awarded ' +
            toString(first_award) + '.' +
-           CASE WHEN design = [true] THEN ' Likely design or one phase: the record speaks only of design.'
+           CASE WHEN paid = ['design'] THEN ' Likely design or one phase: the record speaks only of design.'
                 WHEN largest < 300000 THEN ' Likely design or one phase: no grant is above $300,000.'
                 ELSE ' The work may be unfinished, or the grade may not be updated yet.' END AS detail
 
@@ -364,11 +432,13 @@ rules:
     title: Funded for certain, and the reported grade rose afterwards
     says: >-
       A runway surface work item FUNDS a runway. The grade in the latest data cycle is higher
-      than the grade in the last cycle before the grant was awarded. The loop closes: money,
-      then a better reading.
+      than the grade in the last cycle before the grant was awarded. A grant whose record pays
+      only for design or for land acquisition is not counted: neither changes the pavement.
+      The loop closes: money, then a better reading.
     cypher: |
       MATCH (:Airport {public_use: true})-[:HAS_RUNWAY]->(w:Runway {kind: 'runway'})<-[fu:FUNDS]-(i:WorkItem)<-[:HAS_ITEM]-(g:Grant)
       WHERE EXISTS { (i)-[:ON_ASSET]->(:AssetType {runway_surface: true}) }
+        AND NOT EXISTS { MATCH (g)-[:DESCRIBED_BY]->(record:AwardRecord) WHERE record.pays_for IN ['design', 'land acquisition'] }
       MATCH (w)-[:HAS_READING]->(before:ConditionReading)-[:IN_CYCLE]->(c0:DataCycle)
       WHERE c0.effective <= g.award_date
         AND NOT EXISTS {
@@ -396,7 +466,7 @@ rules:
       A runway at a public-use airport has a lower reported grade in one data cycle than in the
       cycle loaded before it, and the inspection date on the FAA record changed between the
       two. A fall with the same inspection date is not counted: it is not a new observation.
-      `ledger stats` prints the rises beside the falls.
+      `ledger stats --full` prints the rises beside the falls.
     cypher: |
       MATCH (:Airport {public_use: true})-[:HAS_RUNWAY]->(w:Runway {kind: 'runway'})
             -[:HAS_READING]->(before:ConditionReading)-[:NEXT]->(after:ConditionReading)
@@ -439,7 +509,7 @@ rules:
     about: Airport
     title: Check, the grant text names a runway the register does not list today
     says: >-
-      A sentence in the Treasury record of a grant names a runway designator that the airport
+      A sentence in the award record of a grant names a runway designator that the airport
       does not have in the latest data cycle. The runway may be renumbered, new, not built yet,
       loosely written ("5/23" for 05L/23R) or mistyped. Nothing is called wrong: it is a place
       to check both sources.
@@ -453,7 +523,7 @@ rules:
            collect(DISTINCT g) AS grants, collect(DISTINCT old) AS olds
       MATCH (c:DataCycle {latest: true})
       WITH a AS subject, sentences + grants + olds AS evidence, c.key AS at,
-           'Check: the Treasury record names runway ' +
+           'Check: the award record names runway ' +
            reduce(text = '', n IN written | text + CASE WHEN text = '' THEN '' ELSE ', ' END + n) +
            ' at ' + a.arpt_id + ' in ' + toString(size(sentences)) + ' sentence(s) of ' + toString(size(grants)) +
            ' grant(s). The register of ' + c.key + ' lists ' +
@@ -474,12 +544,14 @@ rules:
       eligible-nothing-funded, and owns another airport where runway surface work FUNDS a runway.
       The money at the other airport was received by the owner itself, or by a spelling that
       points at the same Owner node. The finding says which kind of match it walked: the same
-      spelling, SAME_AS, or the weaker MAY_BE_SAME.
+      spelling, SAME_AS, or the weaker MAY_BE_SAME. A grant whose record pays for land
+      acquisition is not counted as runway money.
     cypher: |
       MATCH (o:Sponsor)-[:OWNS]->(a1:Airport)-[:HAS_RUNWAY]->(w1:Runway)
             <-[:ABOUT]-(f:Finding)-[:FROM_RULE]->(:Rule {slug: 'eligible-nothing-funded'})
       MATCH (o)-[:OWNS]->(a2:Airport)-[:HAS_RUNWAY]->(w2:Runway)<-[:FUNDS]-(i:WorkItem)<-[:HAS_ITEM]-(g:Grant)<-[:RECEIVED]-(r:Sponsor)
       WHERE a2 <> a1 AND EXISTS { (i)-[:ON_ASSET]->(:AssetType {runway_surface: true}) }
+        AND NOT EXISTS { (g)-[:DESCRIBED_BY]->(:AwardRecord {pays_for: 'land acquisition'}) }
       WITH o, f, w1, w2, i, g,
            CASE WHEN r = o THEN 'the same spelling'
                 WHEN EXISTS { (o)-[:SAME_AS]->(:Owner)<-[:SAME_AS]-(r) } THEN 'SAME_AS'

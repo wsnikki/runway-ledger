@@ -1,9 +1,10 @@
 """Derive the verdicts and the findings, inside the graph.
 
-The load writes only what the sources say. Everything that is a judgement is made here, by
-Cypher that the graph itself holds on its Rule nodes:
+The load writes what the sources say, read into words. Everything that is a judgement is made
+here, by Cypher that the graph itself holds on its Rule nodes:
 
-    verdicts   FUNDS {basis}           this work item pays for this runway
+    verdicts   EVIDENCED_BY {basis}    this sentence of the award record belongs to this work item
+               FUNDS {basis}           this work item pays for this runway
                RULED_OUT               the record's sentence names another runway, not this one
                SAME_AS / MAY_BE_SAME   two spellings point at one Owner
     findings   one Finding node per thing a rule flags, linked to its rule and its evidence
@@ -21,7 +22,7 @@ from __future__ import annotations
 
 from typing import Dict, List
 
-VERDICT_LINKS = ("FUNDS", "RULED_OUT", "SAME_AS", "MAY_BE_SAME")
+VERDICT_LINKS = ("EVIDENCED_BY", "FUNDS", "RULED_OUT", "SAME_AS", "MAY_BE_SAME")
 VERDICT_NODES = ("Owner",)
 
 RULES_IN_ORDER = "MATCH (r:Rule) RETURN r.key AS key, r.slug AS slug, r.kind AS kind, r.title AS title, r.cypher AS cypher ORDER BY r.order"
@@ -60,7 +61,7 @@ def derive(db) -> List[Dict[str, object]]:
 def made_by(db, key: str, kind: str) -> int:
     """How many links a verdict rule made, or how many findings a finding rule made."""
     if kind == "verdict":
-        query = "MATCH ()-[l:FUNDS|RULED_OUT|SAME_AS|MAY_BE_SAME]->() WHERE l.rule = $rule RETURN count(l) AS n"
+        query = "MATCH ()-[l:%s]->() WHERE l.rule = $rule RETURN count(l) AS n" % "|".join(VERDICT_LINKS)
     else:
         query = "MATCH (:Finding)-[:FROM_RULE]->(:Rule {key: $rule}) RETURN count(*) AS n"
     return db.execute(query, {"rule": key}).fetchone()["n"]

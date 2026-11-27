@@ -15,13 +15,13 @@ Each file the build reads is also a `SourceFile` node in the graph, with its add
 | Fiscal year 2026 | | https://www.faa.gov/sites/faa.gov/files/2026-11/FY2026-AIP-grants.xlsx |
 | Fiscal year 2025 | | https://www.faa.gov/sites/faa.gov/files/2025-11/FY_2025_AIP_Grants.xlsx |
 | Fiscal year 2024 | | https://www.faa.gov/sites/faa.gov/files/2024-10/FY2024-AIP-grants.xlsx |
-| USAspending.gov award records (US Treasury) | The description of one record per grant, looked up by Award ID: the FAA grant number without hyphens. Asked for 2,799 grants (every grant with runway work, and every state block grant); 2,758 have a record | API: https://api.usaspending.gov/ . One record: https://www.usaspending.gov/award/ASST_NON_34500230492024_069 |
+| Award records on USAspending.gov, the US Treasury's spending site. The FAA, as the awarding agency, files the text of each record | The description of one record per grant, looked up by Award ID: the FAA grant number without hyphens. Asked for 2,799 grants (every grant with runway work, and every state block grant); 2,758 have a record | API: https://api.usaspending.gov/ . One record: https://www.usaspending.gov/award/ASST_NON_34500230492024_069 |
 | FAA State Block Grant Program | The list of the ten participating states, kept in `data/state-block-grant-states.yaml` | https://www.faa.gov/airports/aip/state_block |
 
 ## How the files are fetched
 
 - `ledger build` downloads the four airport files and the three grant files into `data/raw/`, about 35 MB, and reuses them on the next run.
-- The Treasury records are read from the committed copy, `data/usaspending-awards.jsonl`, so the build gives the same graph with or without USAspending.gov. `ledger build --refresh-awards` fetches every record again.
+- The award records are read from the committed copy, `data/usaspending-awards.jsonl`, so the build gives the same graph with or without USAspending.gov. `ledger build --refresh-awards` fetches every record again.
 - The FAA index also lists a full archive of each cycle back to October 2024, about 250 MB each. Each one holds the same airport CSV files inside `CSV_Data/<date>_CSV.zip`. If the small airport file of a cycle cannot be downloaded, `ledger build` reads the four CSV files it needs out of the full archive by range requests. If a file still cannot be fetched, the build says so and goes on with what loaded. No download failed on 27 November 2026, so this switch has not been triggered by a real failure.
 
 ## What was found out about the sources
@@ -29,11 +29,12 @@ Each file the build reads is also a `SourceFile` node in the graph, with its add
 - The small airport file of an earlier cycle exists though the FAA index does not link it. A plain `HEAD` request to these addresses returns error 503. A normal download works.
 - The assistance listing of the grants changed between fiscal years on USAspending.gov. Every fiscal year 2024 and 2025 grant loaded carries 20.106; the fiscal year 2026 grants carry 20.116, 20.117 or 20.118. A search by one listing loses whole years, so records are looked up by ID only.
 - Some state block grant records do name the airport and the runway (96 and 53 of 820). So a runway can be funded through a block grant and still be found, as Ennis, Texas (F41) 16/34 is.
-- The sentences of a record are not in the order of the FAA work items, and a record can give more feet of work than the runway it names is long.
+- The sentences of a record are not in the order of the FAA work items, and a record can give more feet of work than the runway it names is long, or call an asphalt runway concrete.
+- A record can say what the grant pays for: "THIS GRANT FUNDS PHASE 1, WHICH CONSISTS OF DESIGN", or "THE ACQUISITION OF 3.67 ACRES". 1,501 of the 2,758 records have such a phase sentence.
 
 ## Terms of the data
 
-These are publications of US federal agencies: the FAA and the Treasury. The pages above state no licence for the files, and this project claims none beyond that. The store, the copy of the Treasury records and the slice for the live page are derived from these sources. The MIT licence in this repository covers the code only. Please check the pages yourself before you reuse the data.
+These are publications of US federal agencies: the FAA publishes the airport data and the grant histories, and the Treasury publishes USAspending.gov, where the FAA files the award records. The pages above state no licence for the files, and this project claims none beyond that. The store, the copy of the award records and the slice for the live page are derived from these sources. The MIT licence in this repository covers the code only. Please check the pages yourself before you reuse the data.
 
 ## Reports quoted in the README
 

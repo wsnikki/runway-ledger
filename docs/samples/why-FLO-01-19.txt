@@ -1,4 +1,4 @@
-FLO 01/19: POOR on 2026-11-26. FLO got runway surface money: 3 work item(s) in 3 grant(s). The Treasury record names runway 09/27, not 01/19. This runway is not the main runway.
+FLO 01/19: POOR on 2026-11-26. FLO got runway surface money: 3 work item(s) in 3 grant(s). The award record names runway 09/27, not 01/19. This runway is not the main runway.
 
   Runway 01/19 at FLORENCE RGNL (FLO), FLORENCE SC. 6,000 ft x 150 ft, ASPH, not the main runway.
   Runways of this airport today: 2 (01/19, 09/27).
@@ -9,7 +9,7 @@ FLO 01/19: POOR on 2026-11-26. FLO got runway surface money: 3 work item(s) in 3
   Airport last inspected, per the FAA record: 2026-02-25
 
 Money. FAA airport grants for this airport, fiscal years 2024 to 2026. The FAA grant file names the airport and the work,
-never the runway. A quoted sentence is from the Treasury record of the same grant.
+never the runway. A quoted sentence is from the award record of the same grant on USAspending.gov.
   FY2024  3-45-0023-049-2024  awarded 2024-09-16  $340,525  to Pee Dee Regional Airport Authority
         1. Rehabilitate Runway
            RULED OUT for this runway: the sentence names 09/27

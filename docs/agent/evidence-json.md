@@ -3,9 +3,10 @@
 Three shapes. Each has a `format` field with a name and a number. A change of shape changes
 the number. Tests in `tests/test_agent.py` hold the keys listed here.
 
-All three are read-only answers from `runway-ledger.rl`.
+All three are read-only answers from `runway-ledger.rl`. "The award record" is the record of
+a grant on USAspending.gov.
 
-## `runway-ledger/evidence/1`
+## `runway-ledger/evidence/2`
 
 From `ledger evidence <airport> <runway> --json` and from the tool `why_flagged`.
 
@@ -15,7 +16,7 @@ ledger evidence APV 08/26 --json
 
 | Key | What it holds |
 |---|---|
-| `format` | `runway-ledger/evidence/1` |
+| `format` | `runway-ledger/evidence/2`. Number 2 added `record_pays_for` to each entry of `money`. |
 | `verdict` | One or two sentences: what the graph can say about this runway. The same first line as `ledger why`. |
 | `airport` | `code`, `icao`, `name`, `city`, `state`, `key`, `public_use`, `in_national_plan`, `state_block_grant_state`, `owners`, and `runways_today`: each runway on the register today with its `last_reported` grade. |
 | `runway` | `runway` (08/26), `key`, `length_ft`, `width_ft`, `surface`, `paved`, `role`, `closed`, `on_register_today`, `last_reported`. |
@@ -33,28 +34,28 @@ ledger evidence APV 08/26 --json
 |---|---|---|
 | `grant`, `fiscal_year`, `awarded`, `grant_usd`, `recipient`, `state_block_grant` | all | The grant. The amount is for the whole grant. |
 | `work_item`, `work`, `on_runway_surface` | all | The key of the WorkItem node, its text in the FAA file, and whether it is work on the runway surface. |
-| `record`, `record_url`, `record_phases`, `design_only` | all | The Treasury record: its id, its page on USAspending.gov, what the record says the grant pays for, and whether that is design only. `record` is null when no record was found. |
+| `record`, `record_url`, `record_phases`, `record_pays_for`, `design_only` | all | The award record: its id, its page on USAspending.gov, its phase sentences, and what they say the grant pays for: `design`, `construction`, `land acquisition`, `other`, or null when the record has no phase sentence. `design_only` is true when that is `design`. `record` is null when no record was found. |
 | `sentences` | all | The quoted sentences linked to this work item. May be empty. |
-| `basis`, `rule` | `funds` | `item sentence`, `grant text` or `only runway`, and the verdict rule that made the link (V1, V2, V3). |
-| `rule`, `funds_instead` | `ruled_out` | The verdict rule (V4), and the runways the work item does fund. |
+| `basis`, `rule` | `funds` | `item sentence`, `grant text` or `only runway`, and the verdict rule that made the link (V2, V3, V4). |
+| `rule`, `funds_instead` | `ruled_out` | The verdict rule (V5), and the runways the work item does fund. |
 | `candidates`, `why_open` | `may_fund` | How many runways are candidates, and one sentence on why none is settled. |
 
 **One sentence: the quote and its address**
 
 | Key | What it holds |
 |---|---|
-| `quote` | The sentence, as written in the Treasury record. |
+| `quote` | The sentence, as written in the award record. |
 | `names` | The runways of the register it names, as the register writes them (04/22). |
 | `as_written` | The designators as the sentence writes them (4/22). |
 | `not_on_register` | Designators in the sentence that no cycle loaded lists for the airport. |
-| `matched_to_item_by` | `item sentence`: the sentence is about this work. `grant text`: it is another sentence of the same record. |
+| `matched_to_item_by` | The basis rule V1 gave the link from the work item to this sentence. `item sentence`: the sentence is about this work. `grant text`: it is another sentence of the same record. |
 | `mention` | The key of the Mention node: the record id, `#`, the position of the sentence. |
-| `record`, `record_url` | The Treasury record and its page. |
+| `record`, `record_url` | The award record and its page. |
 
 When the airport or runway is not found: `{"format": ..., "error": "..."}` and exit code 1.
 The tool `why_flagged` gives `{"format": ..., "found": false, "answer": "..."}` instead.
 
-## `runway-ledger/which-runway/1`
+## `runway-ledger/which-runway/2`
 
 From the tool `which_runway`.
 
@@ -64,8 +65,8 @@ From the tool `which_runway`.
 | `answer` | The answer in plain words. It starts with `FUNDS ...`, or with `The record does not say which runway.`, or says the grant pays for no runway work. |
 | `grant`, `fiscal_year`, `awarded`, `grant_usd`, `project_summary`, `recipient` | The grant, from the FAA file. |
 | `airport`, `airport_name` | The airport the FAA file names. Null for a state block grant. |
-| `block_grant`, `state`, `record_names_airports` | For a state block grant: the state, and the airports its Treasury record names, if any. |
-| `record`, `record_url`, `phases`, `design_only` | The Treasury record. |
+| `block_grant`, `state`, `record_names_airports` | For a state block grant: the state, and the airports its award record names, if any. |
+| `record`, `record_url`, `phases`, `pays_for`, `design_only` | The award record, its phase sentences, and what they say the grant pays for (see above). Number 2 added `pays_for`. |
 | `runway_work_items` | One per work item on a runway: `work_item`, `work`, `on_runway_surface`, `answer`, `sentences`, and three lists `funds`, `may_fund`, `ruled_out`. Each link has `airport`, `runway`, `last_reported`; a `funds` link also has `basis` and `rule`; a `ruled_out` link has `rule`. |
 | `other_work` | The text of the work items that are not on a runway. |
 | `may_claim` | As above. |

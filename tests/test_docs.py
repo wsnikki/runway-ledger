@@ -56,6 +56,14 @@ CLAIMS = [
     ("ontology/rules.yaml", "CALL { MATCH (y:FiscalYear)"),
     ("ontology/rules.yaml", "duration('P2Y')"),
     ("ontology/rules.yaml", "UNWIND (coalesce(m.unmatched, [])"),
+    # The match of a work item to its sentence: rule V1, and where Python stops.
+    ("ontology/rules.yaml", "CREATE (i)-[:EVIDENCED_BY"),
+    ("ontology/rules.yaml", "any(stem IN v.stems WHERE word STARTS WITH stem)"),
+    ("ledger/graph.py", "CREATE_WORK_TYPES ="),
+    ("ledger/mentions.py", "def read_record"),
+    ("ledger/why.py", "MATCH p = (w1)<-[:HAS_RUNWAY]-(a1:Airport)"),
+    ("ledger/export_web.py", '"owner_path": """'),
+    ("tests/test_match_rule.py", "def test_a_work_item_is_matched_by_asset_and_verb_not_by_position"),
     ("tests/test_graph.py", "def test_the_engine_refuses_a_money_link_that_does_not_start_at_a_work_item"),
     ("tests/test_rules.py", "def test_retracting_the_sentence_turns_ruled_out_back_into_a_candidate"),
     ("tests/test_commands.py", "def test_no_command_but_build_changes_the_store_file"),
@@ -140,8 +148,8 @@ def test_the_headline_numbers_in_the_readme_are_the_numbers_of_the_store():
     headline, poor, store = numbers["headline"], numbers["poor_paved"], numbers["store"]
     assert "**%s** federal grant lines pay for runway work" % thousands(headline["work_items_for_runway_work"]) in text
     assert "Named by the FAA grant file: **%d**." % headline["named_by_the_faa_grant_file"] in text
-    assert "**%s (%s)**" % (thousands(headline["named_by_the_treasury_record"]),
-                             headline["share_named_by_the_treasury_record"]) in text
+    assert "**%s (%s)**" % (thousands(headline["named_by_the_award_record"]),
+                             headline["share_named_by_the_award_record"]) in text
     assert "- **%d** runways last reported POOR where that record shows" % poor["R1"] in text
     assert "%s nodes and %s links" % (thousands(store["nodes"]), thousands(store["links"])) in text
     assert "%s MB" % store["megabytes"] in text
@@ -158,10 +166,60 @@ def test_the_headline_numbers_in_the_readme_are_the_numbers_of_the_store():
         assert "%s" % thousands(count) in text
     assert "the %d airports a finding touches, %s nodes after deriving" % (
         numbers["slice"]["airports"], thousands(numbers["slice"]["nodes_after_derive"])) in text
+    # The size of the graph is said with the part the rules read: most of it is private-use airfields.
+    parts = numbers["parts"]
+    assert parts["private_use_nodes"] > parts["working_set_nodes"]
+    assert "%s nodes are %s private-use airfields" % (
+        thousands(parts["private_use_nodes"]), thousands(parts["private_use"]["airports"])) in text
+    assert "the public-use part, %s nodes" % thousands(parts["working_set_nodes"]) in text
+    # The rule counts and the phases of the runways the record names.
+    assert "the %d rules" % len(numbers["rules"]) in text and "| %s |" % thousands(made["V5"]) in text
+    assert "`EVIDENCED_BY` with its basis: %s links" % thousands(made["V1"]) in text
+    assert "(%d of them design only, %d land only)" % (poor["R2_design_only"], poor["R2_land_only"]) in text
 
 
-def test_the_readme_states_the_real_state_of_the_authors_own_part():
-    """The questions and the class definitions are the author's. The README must say how many
+def cypher_blocks(text: str):
+    return [block.split("```")[0] for block in text.split("```cypher\n")[1:]]
+
+
+def test_the_cypher_shown_in_the_readme_is_the_rule_in_the_graph_and_the_walk_runs(real_store_is_here):
+    """The README shows two statements: rule V1 as the Rule node holds it, and the walk of rule R12."""
+    match, walk = cypher_blocks(read(README))
+    db = graph.open_store(paths.STORE, read_only=True)
+    try:
+        stored = graph.one(db, "MATCH (r:Rule {slug: 'sentence-of-the-work-item'}) RETURN r.match AS match")
+        assert match.split() == stored.split()
+        rows = graph.rows(db, walk)
+        assert {row["links_walked"] for row in rows} == {7}
+        said = re.search(r"It returns (\d+) walks of 7 links, to ([^.]+)\.", read(README))
+        assert said and int(said.group(1)) == len(rows)
+        named = set(re.findall(r"[A-Z0-9]{3} \d\d/\d\d", said.group(2)))
+        assert named == {row["runway_money_there"] for row in rows}
+        owners = graph.one(db, "MATCH (:Rule {slug: 'one-owner-two-airports'})<-[:FROM_RULE]-(f:Finding) RETURN count(f) AS n")
+        assert "The rule flags %d owners." % owners in read(README)
+    finally:
+        db.close()
+
+
+def words_outside_code_and_tables(text: str) -> int:
+    count, in_code = 0, False
+    for line in text.splitlines():
+        if line.startswith("```"):
+            in_code = not in_code
+            continue
+        if in_code or line.startswith("|"):
+            continue
+        count += len(line.split())
+    return count
+
+
+def test_the_readme_stays_short():
+    """About 1,200 words outside code and tables. Long tables and long lists go to docs/."""
+    assert words_outside_code_and_tables(read(README)) <= 1300
+
+
+def test_the_documents_state_the_real_state_of_the_authors_own_part():
+    """The questions and the class definitions are the author's. The documents must say how many
     exist today, not how many are planned. When she writes one, this test asks for the new number."""
     text = read(README)
     questions = yaml.safe_load(read(paths.QUESTIONS)).get("questions") or []
@@ -169,6 +227,15 @@ def test_the_readme_states_the_real_state_of_the_authors_own_part():
     written = [entry for entry in classes if str(entry.get("definition") or "").strip()]
     assert "holds %d questions" % len(questions) in text
     assert "%d of %d definitions" % (len(written), len(classes)) in text
+    not_yet = "Not written yet: %d of the 12 competency questions and %d of the %d class definitions." % (
+        12 - len(questions), len(classes) - len(written), len(classes))
+    for page in (README, ROOT / "docs" / "limits.md", ROOT / "docs" / "STATUS.md"):
+        assert not_yet in read(page), "%s should say: %s" % (page.name, not_yet)
+    # docs/relate.md does not say every Class node holds a definition: it says how many do.
+    relate_page = read(RELATE)
+    assert "Each `Class` node holds a definition" not in relate_page
+    assert ("today none of the %d is written" % len(classes) if not written
+            else "today %d of the %d are written" % (len(written), len(classes))) in relate_page
 
 
 def test_public_documents_keep_to_last_reported_and_avoid_four_words():
@@ -199,9 +266,13 @@ def test_the_workflow_runs_the_first_commands_of_the_readme():
 
 SAMPLE_COMMANDS = [
     ("why-FLO-01-19.txt", ["why", "FLO", "01/19"]),
+    ("why-CDA-02-20-full.txt", ["why", "CDA", "02/20", "--full"]),
     ("evidence-FLO-01-19.json", ["evidence", "FLO", "01/19", "--json"]),
     ("flagged-R1.txt", ["flagged", "R1"]),
+    ("flagged-R12.txt", ["flagged", "R12"]),
+    ("brief-MT.md", ["brief", "MT"]),
     ("stats.txt", ["stats"]),
+    ("stats-full.txt", ["stats", "--full"]),
 ]
 
 

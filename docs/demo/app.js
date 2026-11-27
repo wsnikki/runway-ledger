@@ -1,6 +1,8 @@
 // Runway Ledger: the page. It draws what the Relate engine in the worker answers.
 // It holds no Cypher and no data of its own: both come from data.json, through the worker.
 
+import { repositoryAddress } from "./repo.js";
+
 const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
 const waiting = new Map();
 let lastId = 0;
@@ -43,7 +45,7 @@ function el(tag, props, ...children) {
     else if (name === "onclick") node.addEventListener("click", value);
     else node.setAttribute(name, value);
   }
-  for (const child of children.flat()) {
+  for (const child of children.flat(3)) {
     if (child === null || child === undefined || child === false) continue;
     node.append(child.nodeType ? child : document.createTextNode(String(child)));
   }
@@ -64,11 +66,17 @@ const state = {
   numbers: null,
   counts: [],
   rule: null,
-  current: null,
+  current: null, // { airport, runway } or { owner }
   grants: [],
   removed: [], // sentences taken out of the graph in this tab, each with what puts it back
   drawing: 0,
   busy: false,
+};
+
+// What the phase sentences of an award record say the grant pays for, when it is not the pavement.
+const PAYS_FOR_NOTE = {
+  "land acquisition": "By the record this grant pays for land acquisition, not for work on the pavement.",
+  design: "By the record this grant pays for design only.",
 };
 
 // ------------------------------------------------------------------------------------------------
@@ -78,12 +86,13 @@ function showStatus(started, size) {
   const store = state.numbers.store;
   $("status").replaceChildren(
     el("b", {}, "Relate " + started.engine + " in your browser"),
-    " (WebAssembly, in memory) · ",
+    " · ",
     el("span", { id: "size" }, number(size.nodes) + " nodes · " + number(size.links) + " links"),
-    " · loaded in " + seconds(started.load_ms) + ", " + started.derived.steps.length + " rules derived in " +
-      seconds(started.derive_ms),
-    el("br"),
-    "exported from " + store.file + " · " + number(state.numbers.slice.findings_derived) + " findings, the same as the file",
+    el("span", { class: "long" },
+      " (WebAssembly, in memory) · loaded in " + seconds(started.load_ms) + ", " + started.derived.steps.length +
+        " rules derived in " + seconds(started.derive_ms),
+      el("br"),
+      "a slice of " + store.file + " · " + number(state.numbers.slice.findings_derived) + " findings, the same as the file"),
   );
 }
 
@@ -93,16 +102,37 @@ function showHeadline() {
     el("b", {}, number(head.work_items_for_runway_work)),
     " federal grant lines pay for runway work. Named by the FAA grant file: ",
     el("b", { class: "zero" }, number(head.named_by_the_faa_grant_file)),
-    ". Named by the Treasury record: ",
-    el("b", { class: "share" }, number(head.named_by_the_treasury_record) + " (" + head.share_named_by_the_treasury_record + ")"),
+    ". Named by the award record on USAspending.gov: ",
+    el("b", { class: "share" }, number(head.named_by_the_award_record) + " (" + head.share_named_by_the_award_record + ")"),
     ".",
   );
+}
+
+function showFoot() {
   const store = state.numbers.store;
-  $("foot").textContent =
-    "This page holds a slice: the " + number(state.numbers.slice.airports) + " airports that a finding touches. " +
-    "The full graph (" + number(store.nodes) + " nodes, " + number(store.links) + " links) is the file " + store.file +
-    " in the repository. The numbers in the top line were counted on the full graph. Condition grades are last reported " +
-    "values of FAA cycle " + store.latest_cycle + ". A finding is a reason to look, not a verdict. United States only.";
+  const parts = state.numbers.parts;
+  const slice = state.numbers.slice;
+  const address = repositoryAddress(window.location);
+  if (address) $("repo").setAttribute("href", address);
+  $("foot").replaceChildren(
+    el("p", {},
+      "This page holds a slice: the " + number(slice.airports) + " airports that a finding touches, " +
+      number(slice.nodes_after_derive) + " nodes after the rules ran. It gives every one of the " +
+      number(slice.findings_derived) + " findings of the full graph. The numbers in the top line were counted on the full graph."),
+    el("p", {},
+      "The full graph is the file " + store.file + " in the repository: " + number(store.nodes) + " nodes and " +
+      number(store.links) + " links. The whole FAA register is loaded, so most of it is private-use airfields: " +
+      number(parts.private_use_nodes) + " nodes are " + number(parts.private_use.airports) + " private-use airfields with their " +
+      number(parts.private_use.runways) + " runways, helipads and water lanes and " + number(parts.private_use.readings) +
+      " readings. They are kept so the register is whole, and no rule reads them. The working set is the public-use part: " +
+      number(parts.working_set_nodes) + " nodes."),
+    el("p", {},
+      "An award record is the record of a grant on USAspending.gov; the FAA files its text. Condition grades are last reported " +
+      "values of FAA cycle " + store.latest_cycle + ". A finding is a reason to look, not a verdict. United States only."),
+    el("p", {},
+      "The code, the rules and the full graph are in the repository this page is published from. Its README is at the top of it",
+      address ? [": ", el("a", { href: address }, address), "."] : "; this page is its folder docs/demo."),
+  );
 }
 
 async function showCounts(previous) {
@@ -110,27 +140,31 @@ async function showCounts(previous) {
   const before = new Map((previous || []).map((row) => [row.rule, row.findings]));
   const moved = [];
   $("rules").replaceChildren(
-    ...state.counts.filter((row) => row.about === "Runway").map((row) => {
+    ...state.counts.map((row) => {
       const changed = before.has(row.rule) && before.get(row.rule) !== row.findings;
       if (changed) moved.push(row.rule + " " + before.get(row.rule) + " to " + row.findings);
       return el(
         "button",
-        { type: "button", "data-rule": row.rule, "aria-pressed": String(state.rule === row.rule), class: changed ? "moved" : null,
-          title: row.title, onclick: () => pickRule(row.rule) },
+        { type: "button", "data-rule": row.rule, "data-about": row.about, "aria-pressed": String(state.rule === row.rule),
+          class: changed ? "moved" : null, title: row.rule + ". " + row.title, onclick: () => pickRule(row.rule) },
         el("b", {}, number(row.findings)),
-        el("span", {}, row.rule + " " + words(row.slug)),
+        el("i", {}, row.rule),
+        el("span", {}, words(row.slug)),
       );
     }),
   );
   return moved;
 }
 
+// A rule flags runways, or airports (R11), or owners (R12). Each has its own list query.
+const LIST_OF = { Runway: "flagged", Airport: "flagged_airports", Sponsor: "flagged_owners" };
+
 async function pickRule(rule) {
   state.rule = rule;
   $("search").value = "";
   for (const button of $("rules").children) button.setAttribute("aria-pressed", String(button.dataset.rule === rule));
   const row = state.counts.find((one) => one.rule === rule);
-  const found = (await query("flagged", { rule })).rows;
+  const found = (await query(LIST_OF[row.about] || "flagged", { rule })).rows;
   showList(row.rule + ". " + row.title + ": " + found.length, found, null);
 }
 
@@ -139,13 +173,18 @@ function showList(title, rows, none) {
   const seen = new Set();
   const items = [];
   for (const row of rows) {
-    if (seen.has(row.runway)) continue;
-    seen.add(row.runway);
+    const key = row.owner || row.runway || row.airport;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const open = row.owner ? () => selectOwner({ owner: row.owner })
+      : row.runway ? () => select({ airport: row.airport, runway: row.runway }) : null;
     items.push(
       el("li", {},
-        el("button", { type: "button", onclick: () => select({ airport: row.airport, runway: row.runway }) },
-          el("b", {}, row.code + " " + row.rwy_id), row.rules && row.rules.length ? "  " + row.rules.join(" ") : "",
-          el("small", {}, row.name + ", " + row.city + " " + (row.state || "")),
+        el("button", { type: "button", "data-open": row.owner ? "owner" : "runway", disabled: open ? null : "", onclick: open },
+          row.owner
+            ? [el("b", {}, row.name), el("small", {}, "owner on the FAA record, " + (row.state || ""))]
+            : [el("b", {}, row.code + (row.rwy_id ? " " + row.rwy_id : "")), row.rules && row.rules.length ? "  " + row.rules.join(" ") : "",
+               el("small", {}, row.name + ", " + row.city + " " + (row.state || ""))],
         ),
       ),
     );
@@ -193,7 +232,9 @@ async function select(ref) {
       : null;
     for (const button of $("rules").children) button.classList.remove("moved");
   }
-  state.current = ref;
+  // A case picked from a list further down the page is shown from its top.
+  if (state.current) window.scrollTo(0, 0);
+  state.current = { airport: ref.airport, runway: ref.runway };
   state.grants = found.grants;
   state.found = found;
   await drawMoney(ran, turn);
@@ -206,7 +247,8 @@ async function drawMoney(ran, turn) {
     airport: state.current.airport,
     runway: state.current.runway,
     grants: state.grants.map((row) => row.grant),
-    subjects: [state.current.runway],
+    // Findings about the runway, and those about its airport (R11) and its owner (R12).
+    subjects: [state.current.runway, state.current.airport].concat(found.owners.map((row) => row.key)),
   };
   const log = ran || [];
   for (const name of ["runways", "items", "links", "quotes", "findings"]) {
@@ -223,22 +265,29 @@ async function drawMoney(ran, turn) {
     showRan(log.length + " queries drew this runway, " + millis(total) + " in the engine. Pick one to read its Cypher.",
             log, log.findIndex((step) => step.label === "links"));
   }
+  document.body.dataset.view = "runway";
   document.body.dataset.ready = "1";
 }
 
 function drawVerdict(found) {
   const one = found.case;
-  const money = found.findings.find((row) => /^R[1-6]$/.test(row.rule)) || found.findings[0];
+  const own = found.findings.filter((row) => row.about === "Runway");
+  const wider = found.findings.filter((row) => row.about !== "Runway");
+  const money = own.find((row) => /^R[1-6]$/.test(row.rule)) || own[0];
   const latest = found.readings[found.readings.length - 1];
   const box = $("verdict");
-  box.dataset.rules = found.findings.map((row) => row.rule).join(" ");
+  box.dataset.rules = own.map((row) => row.rule).join(" ");
   box.replaceChildren(
     el("h2", {}, one.code + " " + one.rwy_id + " · " + one.airport_name + ", " + one.city + " " + (one.state || "")),
     el("p", { id: "verdict-text" }, money ? money.detail
       : "No rule flags this runway. Last reported " + (latest && latest.grade ? latest.grade : "with no grade") + "."),
     el("div", { class: "chips" },
-      found.findings.length ? "Findings:" : null,
-      found.findings.map((row) => el("span", { class: "chip", title: row.title }, row.rule + " " + words(row.slug))),
+      own.length || wider.length ? "Findings:" : null,
+      own.map((row) => el("span", { class: "chip", title: row.title }, row.rule + " " + words(row.slug))),
+      wider.map((row) => row.about === "Sponsor"
+        ? el("button", { type: "button", class: "chip", title: row.detail, onclick: () => selectOwner({ owner: row.subject_key }) },
+            row.rule + " " + words(row.slug) + ": open the owner's path")
+        : el("span", { class: "chip", title: row.detail }, row.rule + " " + words(row.slug) + " (about the airport)")),
     ),
     el("div", { id: "change", hidden: state.change ? null : "" }, state.change || ""),
   );
@@ -267,13 +316,17 @@ function marked(quote, names) {
   return parts;
 }
 
+function recordLink(address) {
+  return address ? el("a", { href: address, target: "_blank", rel: "noopener" }, "Award record on USAspending.gov") : null;
+}
+
 function sentenceBox(quote, grant) {
   return el("div", { class: "sentence", "data-mention": quote.mention },
     el("q", {}, marked(quote.quote, quote.names)),
     el("div", { class: "row" },
-      grant.record_url ? el("a", { href: grant.record_url, target: "_blank", rel: "noopener" }, "Treasury record of this grant") : null,
       el("button", { type: "button", class: "remove", disabled: state.busy ? "" : null, onclick: () => remove(quote, grant) },
         "Remove this sentence"),
+      recordLink(grant.record_url),
     ),
   );
 }
@@ -282,10 +335,58 @@ function removedBox(entry) {
   return el("div", { class: "sentence removed", "data-mention": entry.mention },
     el("q", {}, entry.quote.quote),
     el("div", { class: "row" },
-      "Removed from the graph in this tab.",
       el("button", { type: "button", class: "restore", disabled: state.busy ? "" : null, onclick: () => restore(entry) }, "Put it back"),
+      "Removed from the graph in this tab.",
     ),
   );
+}
+
+// The one state a work item has towards a runway: FUNDS wins, then RULED_OUT, then MAY_FUND.
+function linkStates(links) {
+  const byPair = new Map();
+  for (const link of links) {
+    const name = link.item + "\n" + link.runway;
+    const held = byPair.get(name) || { item: link.item, runway: link.runway, rwy_id: link.rwy_id, types: new Set(), basis: null };
+    held.types.add(link.type);
+    if (link.type === "FUNDS") held.basis = link.basis;
+    byPair.set(name, held);
+  }
+  return [...byPair.values()].map((held) => Object.assign(held, {
+    state: held.types.has("FUNDS") ? "FUNDS" : held.types.has("RULED_OUT") ? "RULED_OUT" : "MAY_FUND",
+  }));
+}
+
+// The links of one work item in words. A narrow screen shows these lines in place of the drawn links.
+function stateLines(item, states) {
+  const mine = states.filter((link) => link.item === item);
+  if (!mine.length) return null;
+  return el("div", { class: "states" }, mine.map((link) =>
+    el("span", { class: link.state },
+      link.state === "FUNDS" ? "FUNDS runway " + link.rwy_id + " · " + link.basis
+        : link.state === "RULED_OUT" ? "RULED_OUT for runway " + link.rwy_id
+        : "MAY_FUND runway " + link.rwy_id + ": a candidate")));
+}
+
+function heads() {
+  return el("div", { class: "heads" },
+    el("h3", {}, "Owner and airport"),
+    el("h3", {}, "Runway, last reported"),
+    el("h3", {}, "Money link"),
+    el("h3", {}, "Grants, work items, and the sentence of the award record"));
+}
+
+function airportNode(row, note) {
+  return el("div", { class: "node", "data-airport": row.airport },
+    el("b", {}, row.code),
+    el("small", {}, row.airport_name),
+    row.city ? el("small", {}, row.city + (row.state_name ? ", " + row.state_name : "")) : null,
+    note ? el("small", {}, note) : null,
+  );
+}
+
+function grantLine(grant) {
+  return el("small", {}, ["FY" + grant.year, grant.grant, "awarded " + grant.awarded, "$" + number(grant.usd),
+                          grant.block_grant ? "state block grant" : null].filter(Boolean).join(" · "));
 }
 
 function drawColumns(found) {
@@ -293,31 +394,24 @@ function drawColumns(found) {
   const thisRunway = found.runways.find((row) => row.key === one.runway);
   const others = found.runways.filter((row) => row.key !== one.runway);
   const latest = found.readings[found.readings.length - 1];
+  const states = linkStates(found.links);
 
   const readings = [];
   found.readings.forEach((row, index) => {
     if (index) readings.push(el("span", { class: "arrow", title: "NEXT" }, "→"));
-    readings.push(el("span", { class: "grade " + gradeClass(row.grade) }, row.grade || "no grade", el("br"), el("small", {}, row.cycle)));
+    readings.push(el("span", { class: "grade " + gradeClass(row.grade), title: "FAA cycle of " + row.cycle },
+      row.grade || "no grade", el("br"), el("small", {}, row.cycle.slice(0, 7))));
   });
 
-  const owners = el("div", {}, el("h3", {}, "Owner"),
-    found.owners.map((row) => el("div", { class: "node", "data-owner": "" },
+  const owners = el("div", { class: "owners" },
+    found.owners.map((row) => el("div", { class: "node", "data-owner": row.key },
       el("b", {}, row.name),
       row.spellings.map((other) => el("small", {}, other.link + ": " + other.name)),
     )),
     found.owners.length ? null : el("p", { class: "more" }, "No owner on the FAA record."),
   );
 
-  const airport = el("div", {}, el("h3", {}, "Airport"),
-    el("div", { class: "node", "data-airport": "" },
-      el("b", {}, one.code),
-      el("small", {}, one.airport_name),
-      el("small", {}, one.city + ", " + (one.state_name || "")),
-      el("small", {}, one.npias ? "in the national plan" : "outside the national plan"),
-    ),
-  );
-
-  const runwayNode = (row, isThis) => el("div", { class: "node " + (isThis ? "this" : "other"), "data-runway": row.key },
+  const runwayNode = (row, isThis) => el("div", { class: "node " + (isThis ? "this" : "other"), "data-runway": row.key, "data-of": one.airport },
     el("b", {}, "Runway " + row.rwy_id),
     el("small", {}, [row.length_ft ? number(row.length_ft) + " ft" : null, row.surface, row.role].filter(Boolean).join(", ")),
     isThis
@@ -325,8 +419,6 @@ function drawColumns(found) {
          latest && latest.remark ? el("div", { class: "remark" }, "Inspector: \u201c" + latest.remark + "\u201d") : null]
       : el("div", { class: "readings" }, el("span", { class: "grade " + gradeClass(row.grade) }, row.grade || "no grade")),
   );
-  const runways = el("div", {}, el("h3", {}, "Runway and last reported grade"),
-    thisRunway ? runwayNode(thisRunway, true) : null, others.map((row) => runwayNode(row, false)));
 
   // Only grants with runway work are drawn. A removed sentence stays on screen with a way back.
   const itemsOf = new Map();
@@ -347,45 +439,153 @@ function drawColumns(found) {
     otherWork += all.length - onRunway.length;
     if (!onRunway.length) continue;
     grants.push(el("div", { class: "grant" },
-      el("small", {}, ["FY" + grant.year, grant.grant, "awarded " + grant.awarded, "$" + number(grant.usd),
-                       grant.block_grant ? "state block grant" : null].filter(Boolean).join(" · ")),
+      grantLine(grant),
       onRunway.map((item) => {
         const quotes = quotesOf.get(item.key) || [];
         const gone = state.removed.filter((entry) => entry.items.includes(item.key));
         return el("div", { class: "item", "data-item": item.key },
           el("b", {}, item.text),
+          stateLines(item.key, states),
           quotes.map((quote) => sentenceBox(quote, grant)),
           gone.map((entry) => removedBox(entry)),
+          quotes.length && PAYS_FOR_NOTE[grant.pays_for] ? el("p", { class: "phase" }, PAYS_FOR_NOTE[grant.pays_for]) : null,
           quotes.length || gone.length ? null
-            : el("p", { class: "silent" }, grant.record ? "No sentence of the Treasury record names a runway for this item."
-                                                        : "No Treasury record was found for this grant."),
+            : el("p", { class: "silent" }, grant.record ? "No sentence of the award record names a runway for this item."
+                                                        : "No award record was found for this grant."),
         );
       }),
     ));
   }
-  const money = el("div", {}, el("h3", {}, "Grants and work items, with the sentence of the Treasury record"),
-    grants,
-    grants.length ? null : el("p", { class: "more" }, "No runway work is in the grants loaded for this airport."),
-    otherWork ? el("p", { class: "more" }, number(otherWork) + " other work item(s) at this airport are not runway work.") : null,
+
+  const band = el("div", { class: "band" },
+    el("div", { class: "a" }, owners, airportNode(
+      { airport: one.airport, code: one.code, airport_name: one.airport_name, city: one.city, state_name: one.state_name },
+      one.npias ? "in the national plan" : "outside the national plan")),
+    el("div", { class: "b" }, thisRunway ? runwayNode(thisRunway, true) : null, others.map((row) => runwayNode(row, false))),
+    el("div", { class: "gap" }),
+    el("div", { class: "d" },
+      grants,
+      grants.length ? null : el("p", { class: "more" }, "No runway work is in the grants loaded for this airport."),
+      otherWork ? el("p", { class: "more" }, number(otherWork) + " other work item(s) at this airport are not runway work.") : null),
+  );
+  $("columns").replaceChildren(heads(), band);
+  $("path").dataset.wires = JSON.stringify(states.map((link) => [link.item, link.runway, link.state, link.basis]));
+}
+
+// ------------------------------------------------------------------------------------------------
+// One owner, for rule R12: a runway with nothing funded at one airport, runway money at another.
+
+async function selectOwner(ref) {
+  const turn = ++state.drawing;
+  const ran = [];
+  const run = async (name) => {
+    const done = await query(name, { owner: ref.owner });
+    ran.push({ label: name.replace("owner_", "").replace("owner", "owner and finding"), ms: done.ms, cypher: done.cypher });
+    return done.rows;
+  };
+  const found = { owner: await run("owner"), here: await run("owner_here"), there: await run("owner_there"), path: await run("owner_path") };
+  if (turn !== state.drawing || !found.owner.length) return;
+  if (state.current) window.scrollTo(0, 0);
+  state.current = { owner: ref.owner };
+  state.found = null;
+  state.change = null;
+  for (const button of $("rules").children) button.classList.remove("moved");
+  drawOwner(found);
+  drawWires();
+  const total = ran.reduce((sum, step) => sum + step.ms, 0);
+  showRan(ran.length + " queries drew this owner, " + millis(total) + " in the engine. The last one is the walk itself, as one path pattern.",
+          ran, ran.length - 1);
+  document.body.dataset.view = "owner";
+  document.body.dataset.ready = "1";
+}
+
+function drawOwner(found) {
+  const owner = found.owner[0];
+  const finding = found.owner.find((row) => row.slug === "one-owner-two-airports");
+  const box = $("verdict");
+  box.dataset.rules = found.owner.filter((row) => row.rule).map((row) => row.rule).join(" ");
+  const walks = found.path.length;
+  const longest = found.path.reduce((most, row) => Math.max(most, row.links_walked), 0);
+  box.replaceChildren(
+    el("h2", {}, owner.name + " · one owner, " + number(new Set(found.here.concat(found.there).map((row) => row.airport)).size) + " airports"),
+    el("p", { id: "verdict-text" }, finding ? finding.detail : "No rule flags this owner now."),
+    el("div", { class: "chips" },
+      finding ? ["Finding:", el("span", { class: "chip", title: finding.title }, finding.rule + " " + words(finding.slug))] : null,
+      walks ? el("span", {}, "The walk: runway, airport, owner, airport, runway, work item, grant, recipient. " +
+        number(walks) + " walk(s) of " + longest + " links.") : null,
+    ),
+    el("div", { id: "change", hidden: "" }),
   );
 
-  $("columns").replaceChildren(owners, airport, runways, el("div", {}, el("h3", {}, "Money link")), money);
+  const ownerNode = el("div", { class: "owners" }, el("div", { class: "node", "data-owner": owner.key },
+    el("b", {}, owner.name), el("small", {}, "owner on the FAA record" + (owner.state ? ", " + owner.state : ""))));
+
+  const runwayNode = (row, flag) => el("div", { class: "node " + (flag ? "this" : "other"), "data-runway": row.runway, "data-of": row.airport },
+    el("b", {}, "Runway " + row.rwy_id),
+    el("small", {}, [row.length_ft ? number(row.length_ft) + " ft" : null, row.surface, row.role].filter(Boolean).join(", ")),
+    el("div", { class: "readings" }, el("span", { class: "grade " + gradeClass(row.grade) }, row.grade || "no grade")),
+    flag ? el("span", { class: "flag" }, flag) : null,
+    row.remark ? el("div", { class: "remark" }, "Inspector: \u201c" + row.remark + "\u201d") : null,
+  );
+
+  const bands = [];
+  // Here: the airports with a runway that rule R4 flags. No money link reaches them.
+  const hereAirports = new Map();
+  for (const row of found.here) {
+    if (!hereAirports.has(row.airport)) hereAirports.set(row.airport, []);
+    hereAirports.get(row.airport).push(row);
+  }
+  for (const rows of hereAirports.values()) {
+    bands.push(el("div", { class: "band", "data-side": "here" },
+      el("div", { class: "a" }, airportNode(rows[0], "nothing funded here")),
+      el("div", { class: "b" }, rows.map((row) => runwayNode(row, row.rule + " " + words(row.slug)))),
+      el("div", { class: "gap" }),
+      el("div", { class: "d" }, el("p", { class: "more" }, rows[0].detail)),
+    ));
+  }
+  // There: the airports of the same owner where a work item FUNDS a runway.
+  const links = [];
+  const thereAirports = new Map();
+  for (const row of found.there) {
+    if (!thereAirports.has(row.airport)) thereAirports.set(row.airport, []);
+    thereAirports.get(row.airport).push(row);
+    links.push({ item: row.item, runway: row.runway, rwy_id: row.rwy_id, type: "FUNDS", basis: row.basis });
+  }
+  const states = linkStates(links);
+  for (const rows of thereAirports.values()) {
+    const runways = new Map(rows.map((row) => [row.runway, row]));
+    const grants = new Map();
+    for (const row of rows) {
+      if (!grants.has(row.grant)) grants.set(row.grant, { grant: row, items: new Map() });
+      const held = grants.get(row.grant).items;
+      if (!held.has(row.item)) held.set(row.item, { row, quotes: new Set() });
+      row.quotes.forEach((quote) => held.get(row.item).quotes.add(quote));
+    }
+    bands.push(el("div", { class: "band", "data-side": "there" },
+      el("div", { class: "a" }, airportNode(rows[0], "runway money here")),
+      el("div", { class: "b" }, [...runways.values()].map((row) => runwayNode(row, null))),
+      el("div", { class: "gap" }),
+      el("div", { class: "d" }, [...grants.values()].map((held) => el("div", { class: "grant" },
+        grantLine(held.grant),
+        el("small", {}, "received by " + held.grant.recipient + " (" + held.grant.walked + ")"),
+        [...held.items.values()].map((item) => el("div", { class: "item", "data-item": item.row.item },
+          el("b", {}, item.row.text),
+          stateLines(item.row.item, states),
+          [...item.quotes].sort().map((quote) => el("div", { class: "sentence" },
+            el("q", {}, marked(quote, [...runways.values()].map((row) => row.rwy_id))),
+            el("div", { class: "row" }, recordLink(held.grant.record_url)))),
+          PAYS_FOR_NOTE[held.grant.pays_for] ? el("p", { class: "phase" }, PAYS_FOR_NOTE[held.grant.pays_for]) : null,
+        )),
+      ))),
+    ));
+  }
+  if (bands.length) bands[0].querySelector(".a").prepend(ownerNode);
+  $("columns").replaceChildren(heads(), ...(bands.length ? bands : [ownerNode]));
+  $("path").dataset.wires = JSON.stringify(states.map((link) => [link.item, link.runway, link.state, link.basis]));
 }
 
-// The one state a work item has towards a runway: FUNDS wins, then RULED_OUT, then MAY_FUND.
-function linkStates(found) {
-  const byPair = new Map();
-  for (const link of found.links) {
-    const name = link.item + "\n" + link.runway;
-    const held = byPair.get(name) || { item: link.item, runway: link.runway, types: new Set(), basis: null };
-    held.types.add(link.type);
-    if (link.type === "FUNDS") held.basis = link.basis;
-    byPair.set(name, held);
-  }
-  return [...byPair.values()].map((held) => Object.assign(held, {
-    state: held.types.has("FUNDS") ? "FUNDS" : held.types.has("RULED_OUT") ? "RULED_OUT" : "MAY_FUND",
-  }));
-}
+// ------------------------------------------------------------------------------------------------
+// The links, drawn over the boxes.
 
 const SVG = "http://www.w3.org/2000/svg";
 function svg(tag, props) {
@@ -402,23 +602,24 @@ const STYLE = {
 };
 
 function drawWires() {
-  const found = state.found;
-  if (!found || !found.links) return;
   const host = $("path");
   const wires = $("wires");
+  if (!host.dataset.wires) return;
+  const states = JSON.parse(host.dataset.wires).map(([item, runway, kind, basis]) => ({ item, runway, state: kind, basis }));
   const base = host.getBoundingClientRect();
   const place = (node) => {
     const box = node.getBoundingClientRect();
     return { left: box.left - base.left + host.scrollLeft, right: box.right - base.left + host.scrollLeft,
-             top: box.top - base.top + host.scrollTop, height: box.height };
+             top: box.top - base.top + host.scrollTop, bottom: box.bottom - base.top + host.scrollTop, height: box.height };
   };
-  wires.setAttribute("width", host.scrollWidth);
+  wires.setAttribute("width", host.clientWidth);
   wires.setAttribute("height", host.scrollHeight);
   wires.replaceChildren();
 
   const defs = svg("defs", {});
   for (const [name, style] of Object.entries(STYLE)) {
-    const marker = svg("marker", { id: "head-" + name, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" });
+    const marker = svg("marker", { id: "head-" + name, viewBox: "0 0 10 10", refX: 9, refY: 5, markerUnits: "userSpaceOnUse",
+                                   markerWidth: 10, markerHeight: 10, orient: "auto" });
     marker.append(svg("path", { d: "M0 0 L10 5 L0 10 z", fill: style.stroke }));
     defs.append(marker);
   }
@@ -427,7 +628,7 @@ function drawWires() {
 
   const wire = (from, to, kind, label, labelAt, crossed) => {
     const style = STYLE[kind];
-    const bend = Math.max(40, Math.abs(to.x - from.x) * 0.45);
+    const bend = Math.max(30, Math.abs(to.x - from.x) * 0.45);
     const way = to.x < from.x ? -1 : 1;
     const c1 = { x: from.x + way * bend, y: from.y };
     const c2 = { x: to.x - way * bend, y: to.y };
@@ -454,39 +655,53 @@ function drawWires() {
       // A ruled-out link carries its name beside the cross, away from the other labels.
       const at = crossed ? point(0.62) : point(labelAt);
       const text = crossed
-        ? svg("text", { x: at.x + 11, y: at.y - 8, "text-anchor": "start", fill: style.text, "text-decoration": "line-through" })
+        ? svg("text", { x: at.x + 10, y: at.y - 7, "text-anchor": "start", fill: style.text })
         : svg("text", { x: at.x, y: at.y - 5, "text-anchor": "middle", fill: style.text });
-      if (kind === "PLAIN") text.setAttribute("font-size", "9.5");
       text.textContent = label;
       labels.push(text);
     }
   };
 
-  const airport = host.querySelector("[data-airport]");
-  const airportBox = place(airport);
+  // OWNS: from under the owner, down the left edge, into each airport of the column below it.
+  const airports = new Map();
+  host.querySelectorAll("[data-airport]").forEach((node) => airports.set(node.dataset.airport, place(node)));
   host.querySelectorAll("[data-owner]").forEach((node, index) => {
-    const box = place(node);
-    wire({ x: box.right, y: box.top + 20 }, { x: airportBox.left, y: airportBox.top + 20 + index * 12 }, "PLAIN", index ? null : "OWNS", 0.5);
+    const owner = place(node);
+    const x = owner.left + 7 + index * 5;
+    for (const box of airports.values()) {
+      const y = box.top + 18 + index * 6;
+      wires.append(svg("path", {
+        d: `M${x} ${owner.bottom} V${y - 6} Q${x} ${y} ${x + 6} ${y} H${box.left}`,
+        fill: "none", stroke: STYLE.PLAIN.stroke, "stroke-width": STYLE.PLAIN.width, "marker-end": "url(#head-PLAIN)", "data-link": "OWNS",
+      }));
+    }
   });
+  // HAS_RUNWAY: from each airport to its runways.
   const runwayNodes = new Map();
-  host.querySelectorAll("[data-runway]").forEach((node, index) => {
+  const leaving = new Map();
+  host.querySelectorAll("[data-runway]").forEach((node) => {
     const box = place(node);
     runwayNodes.set(node.dataset.runway, box);
-    wire({ x: airportBox.right, y: airportBox.top + 20 + index * 10 }, { x: box.left, y: box.top + 20 }, "PLAIN", index ? null : "HAS_RUNWAY", 0.5);
+    const airport = airports.get(node.dataset.of);
+    if (!airport) return;
+    const index = leaving.get(node.dataset.of) || 0;
+    leaving.set(node.dataset.of, index + 1);
+    wire({ x: airport.right, y: airport.top + 18 + index * 9 }, { x: box.left, y: box.top + 18 }, "PLAIN", null, 0.5);
   });
 
+  // The money links: FUNDS, MAY_FUND, RULED_OUT, from a work item to a runway.
   const itemNodes = new Map();
   host.querySelectorAll("[data-item]").forEach((node) => itemNodes.set(node.dataset.item, place(node)));
-  const states = linkStates(found).filter((link) => itemNodes.has(link.item) && runwayNodes.has(link.runway));
-  const leaving = new Map();
+  const drawn = states.filter((link) => itemNodes.has(link.item) && runwayNodes.has(link.runway));
+  const going = new Map();
   const arriving = new Map();
-  for (const link of states) {
-    leaving.set(link.item, (leaving.get(link.item) || 0) + 1);
+  for (const link of drawn) {
+    going.set(link.item, (going.get(link.item) || 0) + 1);
     arriving.set(link.runway, (arriving.get(link.runway) || 0) + 1);
   }
   const left = new Map();
   const arrived = new Map();
-  for (const link of states) {
+  for (const link of drawn) {
     const item = itemNodes.get(link.item);
     const runway = runwayNodes.get(link.runway);
     const i = left.get(link.item) || 0;
@@ -494,14 +709,14 @@ function drawWires() {
     left.set(link.item, i + 1);
     arrived.set(link.runway, j + 1);
     const spread = Math.min(item.height, 56);
-    const from = { x: item.left, y: item.top + 14 + (spread - 20) * (i + 0.5) / leaving.get(link.item) };
+    const from = { x: item.left, y: item.top + 14 + (spread - 20) * (i + 0.5) / going.get(link.item) };
     const to = { x: runway.right, y: runway.top + runway.height * (j + 1) / (arriving.get(link.runway) + 1) };
     const label = link.state === "FUNDS" ? "FUNDS · " + link.basis : link.state;
-    wire(from, to, link.state, label, 0.36, link.state === "RULED_OUT");
+    wire(from, to, link.state, label, 0.42, link.state === "RULED_OUT");
   }
   // Labels go on last, so no line runs over a word.
   wires.append(...labels);
-  $("path").dataset.links = states.map((link) => link.state).sort().join(" ");
+  host.dataset.links = states.map((link) => link.state).sort().join(" ");
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -523,6 +738,13 @@ async function runRule() {
   $("run").disabled = true;
   try {
     const done = await ask("rule", { key });
+    if (done.rows === null) {
+      // A verdict rule writes links, so it is shown as its Rule node holds it, and not run here.
+      $("run-result").textContent = key + ": a verdict rule. It ran when the page loaded, and runs again when a sentence is removed.";
+      showRan("Rule " + key + " as its Rule node holds it. It writes links, so this button shows it and does not run it.",
+              [{ label: key, ms: null, cypher: done.cypher }], 0);
+      return;
+    }
     $("run-result").textContent = key + ": " + number(done.rows.length) + " rows in " + millis(done.ms);
     showRan("Rule " + key + " ran again as a plain query, read from its Rule node. It wrote nothing.",
             [{ label: key, ms: done.ms, cypher: done.cypher }], 0);
@@ -555,9 +777,13 @@ async function rederived(done, firstStep, sentenceLine) {
   drawVerdict(state.found);
   $("size").textContent = number(done.size.nodes) + " nodes · " + number(done.size.links) + " links";
   const steps = ruleSteps(done.derived, firstStep);
+  const key = (slug) => (done.derived.steps.find((step) => step.slug === slug) || {}).key;
+  const match = key("sentence-of-the-work-item");
+  const out = key("ruled-out-by-item-sentence");
   showRan(sentenceLine + " Then the Cypher of all " + done.derived.steps.length + " Rule nodes ran again, in their stored order: " +
-          millis(done.derived.ms) + " in the engine. V4 is the rule that rules a runway out.",
-          steps, steps.findIndex((step) => step.label === "V4"));
+          millis(done.derived.ms) + " in the engine. " + match + " ties a sentence to its work item, and " + out +
+          " is the rule that rules a runway out.",
+          steps, steps.findIndex((step) => step.label === out));
   if (state.rule && !$("search").value) await pickRule(state.rule);
 }
 
@@ -571,7 +797,7 @@ async function remove(quote, grant) {
   setBusy();
   const done = await ask("remove", { mention: quote.mention });
   state.removed.push({ mention: quote.mention, saved: done.saved, quote, grant: grant.grant,
-                       items: done.saved.items.map((row) => row[0]),
+                       items: done.saved.items,
                        at: state.found.case.code + " " + state.found.case.rwy_id });
   await rederived(done, { label: "remove", ms: done.ms, cypher: done.cypher }, "One sentence was removed from the graph.");
 }
@@ -599,11 +825,16 @@ async function start() {
   state.numbers = numbers;
   showStatus(started, started.size);
   showHeadline();
+  showFoot();
   await showCounts(null);
 
   $("examples").replaceChildren(...state.meta.cases.map((one) =>
-    el("button", { type: "button", "data-case": one.role, onclick: () => select(one) }, one.label, el("small", {}, one.name))));
-  $("rule-pick").replaceChildren(...state.counts.map((row) => el("option", { value: row.rule }, row.rule + " " + words(row.slug))));
+    el("button", { type: "button", "data-case": one.role, onclick: () => (one.owner ? selectOwner(one) : select(one)) },
+      one.label, el("small", {}, one.name))));
+  $("rule-pick").replaceChildren(
+    ...state.counts.map((row) => el("option", { value: row.rule }, row.rule + " " + words(row.slug))),
+    ...started.derived.steps.filter((step) => step.kind === "verdict").map((step) =>
+      el("option", { value: step.key }, step.key + " " + words(step.slug) + " (read)")));
   $("run").addEventListener("click", runRule);
   $("search").addEventListener("input", onSearch);
   window.addEventListener("resize", drawWires);

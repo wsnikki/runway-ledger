@@ -1,0 +1,73 @@
+CDA 02/20: POOR on 2026-11-26. CDA is in the national plan and is paid directly by the FAA, yet no runway surface work is in its grants of fiscal years 2024 to 2026. Other grants for this airport: 0. This runway is the only runway.
+
+  Runway 02/20 at CALEDONIA COUNTY (CDA), LYNDONVILLE VT. 3,302 ft x 60 ft, ASPH, the only runway.
+  Runways of this airport today: 1 (02/20).
+  Airport: public-use, in the national plan (NPIAS).
+  Owner on the FAA record: STATE OF VERMONT
+
+Last reported condition. This is the grade in the FAA file of each cycle, never a checked truth.
+  2024-10-31  POOR         airport inspected 2019-06-28
+  2025-11-27  POOR         airport inspected 2025-07-25
+  2026-10-29  POOR         airport inspected 2025-07-25
+  2026-11-26  POOR         latest cycle, airport inspected 2025-07-25
+  Inspector's remark, 2026-11-26: "EXTSV CRACKING."
+
+Money. FAA airport grants for this airport, fiscal years 2024 to 2026. The FAA grant file names the airport and the work,
+never the runway. A quoted sentence is from the award record of the same grant on USAspending.gov.
+  no grants
+
+Findings. A finding is a reason to look, not a verdict.
+  R4 eligible-nothing-funded, at 2026-11-26
+      POOR on 2026-11-26. CDA is in the national plan and is paid directly by the FAA, yet no runway surface work is in its grants of fiscal years 2024 to 2026. Other grants for this airport: 0. This runway is the only runway.
+      Rule: A paved runway is last reported POOR or FAILED at an airport that is open, public-use, not military, in the national plan (NPIAS), and paid directly by the FAA. No runway surface work is in the grants loaded for the airport. The finding says whether it is the main runway: the FAA funds a second runway only when it is justified.
+      because of: Airport CALEDONIA COUNTY (CDA)
+      because of: ConditionReading POOR 2026-11-26
+  R12 one-owner-two-airports, at 2026-11-26, about the owner STATE OF VERMONT
+      This owner has 1 runway(s) last reported POOR or FAILED with no runway work funded (CDA 02/20), and runway surface money for certain at another of its airports (FSO 18/36, MVL 01/19, RUT 01/19, RUT 13/31, VSF 05/23): 8 work item(s) in 5 grant(s). Owner and recipient are matched by: the same spelling.
+      Rule: One owner on the FAA record owns an airport with a runway flagged by the rule eligible-nothing-funded, and owns another airport where runway surface work FUNDS a runway. The money at the other airport was received by the owner itself, or by a spelling that points at the same Owner node. The finding says which kind of match it walked: the same spelling, SAME_AS, or the weaker MAY_BE_SAME. A grant whose record pays for land acquisition is not counted as runway money.
+      because of: Finding R4 CDA 02/20 at 2026-11-26
+      because of: Grant 3-50-0007-021-2024
+      because of: Grant 3-50-0012-024-2024
+      because of: Grant 3-50-0015-063-2025
+      because of: Grant 3-50-0015-065-2026
+      because of: Grant 3-50-0016-019-2025
+      because of: WorkItem 3-50-0007-021-2024#1 Extend Runway
+      because of: WorkItem 3-50-0007-021-2024#2 Extend Runway
+      because of: WorkItem 3-50-0012-024-2024#1 Extend Runway
+      because of: WorkItem 3-50-0015-063-2025#2 Reseal/Resurface Runway
+      because of: WorkItem 3-50-0015-063-2025#3 Reseal/Resurface Runway
+      because of: WorkItem 3-50-0015-065-2026#2 Reseal/Resurface Runway
+      because of: WorkItem 3-50-0015-065-2026#3 Reseal/Resurface Runway
+      because of: WorkItem 3-50-0016-019-2025#1 Reconstruct Runway
+
+Path. Each walk is a path the graph returned. Under each group is the Cypher that returned it,
+so you can run it again: $airport = '25476.*A', $runway = '25476.*A|02/20'.
+  Owner to runway, by ownership
+    (Sponsor STATE OF VERMONT)-[OWNS]->(Airport CALEDONIA COUNTY (CDA))-[HAS_RUNWAY]->(Runway CDA 02/20)
+    Cypher: MATCH (o:Sponsor)-[:OWNS]->(:Airport {key: $airport}), (w:Runway {key: $runway}) MATCH p = SHORTEST 2 GROUPS (o)-[:OWNS|RECEIVED|HAS_ITEM|SAME_AS|MAY_BE_SAME]-*(via)-[:HAS_RUNWAY|FUNDS]->(w) RETURN p ORDER BY length(p)
+  Reading history, one walk along NEXT
+    (ConditionReading POOR 2024-10-31)-[NEXT]->(ConditionReading POOR 2025-11-27)-[NEXT]->(ConditionReading POOR 2026-10-29)-[NEXT]->(ConditionReading POOR 2026-11-26)
+    Cypher: MATCH (:Runway {key: $runway})-[:HAS_READING]->(first:ConditionReading) WHERE NOT EXISTS { (:ConditionReading)-[:NEXT]->(first) } MATCH p = (first)-[:NEXT]->{0,40}(last:ConditionReading) WHERE NOT EXISTS { (last)-[:NEXT]->(:ConditionReading) } RETURN p, [d IN nodes(p) | {grade: d.grade, rank: d.grade_rank, remark: d.remark, inspected: d.inspected, cycle: [(d)-[:IN_CYCLE]->(c:DataCycle) | c.key][0], latest: [(d)-[:IN_CYCLE]->(c:DataCycle) | c.latest][0]}] AS readings
+  One owner, two airports: nothing funded here, runway money there (rule R12)
+    (Runway CDA 02/20)<-[HAS_RUNWAY]-(Airport CALEDONIA COUNTY (CDA))<-[OWNS]-(Sponsor STATE OF VERMONT)-[OWNS]->(Airport FRANKLIN COUNTY STATE (FSO))-[HAS_RUNWAY]->(Runway FSO 18/36)<-[FUNDS, only runway]-(WorkItem 3-50-0007-021-2024#1 Extend Runway)<-[HAS_ITEM]-(Grant 3-50-0007-021-2024)<-[RECEIVED]-(Sponsor STATE OF VERMONT)
+    (Runway CDA 02/20)<-[HAS_RUNWAY]-(Airport CALEDONIA COUNTY (CDA))<-[OWNS]-(Sponsor STATE OF VERMONT)-[OWNS]->(Airport FRANKLIN COUNTY STATE (FSO))-[HAS_RUNWAY]->(Runway FSO 18/36)<-[FUNDS, only runway]-(WorkItem 3-50-0007-021-2024#2 Extend Runway)<-[HAS_ITEM]-(Grant 3-50-0007-021-2024)<-[RECEIVED]-(Sponsor STATE OF VERMONT)
+    (Runway CDA 02/20)<-[HAS_RUNWAY]-(Airport CALEDONIA COUNTY (CDA))<-[OWNS]-(Sponsor STATE OF VERMONT)-[OWNS]->(Airport MORRISVILLE-STOWE STATE (MVL))-[HAS_RUNWAY]->(Runway MVL 01/19)<-[FUNDS, only runway]-(WorkItem 3-50-0012-024-2024#1 Extend Runway)<-[HAS_ITEM]-(Grant 3-50-0012-024-2024)<-[RECEIVED]-(Sponsor STATE OF VERMONT)
+    (Runway CDA 02/20)<-[HAS_RUNWAY]-(Airport CALEDONIA COUNTY (CDA))<-[OWNS]-(Sponsor STATE OF VERMONT)-[OWNS]->(Airport RUTLAND/SOUTHERN VERMONT RGNL (RUT))-[HAS_RUNWAY]->(Runway RUT 01/19)<-[FUNDS, item sentence]-(WorkItem 3-50-0015-063-2025#2 Reseal/Resurface Runway)<-[HAS_ITEM]-(Grant 3-50-0015-063-2025)<-[RECEIVED]-(Sponsor STATE OF VERMONT)
+    (Runway CDA 02/20)<-[HAS_RUNWAY]-(Airport CALEDONIA COUNTY (CDA))<-[OWNS]-(Sponsor STATE OF VERMONT)-[OWNS]->(Airport RUTLAND/SOUTHERN VERMONT RGNL (RUT))-[HAS_RUNWAY]->(Runway RUT 13/31)<-[FUNDS, item sentence]-(WorkItem 3-50-0015-063-2025#2 Reseal/Resurface Runway)<-[HAS_ITEM]-(Grant 3-50-0015-063-2025)<-[RECEIVED]-(Sponsor STATE OF VERMONT)
+    (Runway CDA 02/20)<-[HAS_RUNWAY]-(Airport CALEDONIA COUNTY (CDA))<-[OWNS]-(Sponsor STATE OF VERMONT)-[OWNS]->(Airport RUTLAND/SOUTHERN VERMONT RGNL (RUT))-[HAS_RUNWAY]->(Runway RUT 01/19)<-[FUNDS, item sentence]-(WorkItem 3-50-0015-063-2025#3 Reseal/Resurface Runway)<-[HAS_ITEM]-(Grant 3-50-0015-063-2025)<-[RECEIVED]-(Sponsor STATE OF VERMONT)
+    (Runway CDA 02/20)<-[HAS_RUNWAY]-(Airport CALEDONIA COUNTY (CDA))<-[OWNS]-(Sponsor STATE OF VERMONT)-[OWNS]->(Airport RUTLAND/SOUTHERN VERMONT RGNL (RUT))-[HAS_RUNWAY]->(Runway RUT 13/31)<-[FUNDS, item sentence]-(WorkItem 3-50-0015-063-2025#3 Reseal/Resurface Runway)<-[HAS_ITEM]-(Grant 3-50-0015-063-2025)<-[RECEIVED]-(Sponsor STATE OF VERMONT)
+    (Runway CDA 02/20)<-[HAS_RUNWAY]-(Airport CALEDONIA COUNTY (CDA))<-[OWNS]-(Sponsor STATE OF VERMONT)-[OWNS]->(Airport RUTLAND/SOUTHERN VERMONT RGNL (RUT))-[HAS_RUNWAY]->(Runway RUT 01/19)<-[FUNDS, item sentence]-(WorkItem 3-50-0015-065-2026#2 Reseal/Resurface Runway)<-[HAS_ITEM]-(Grant 3-50-0015-065-2026)<-[RECEIVED]-(Sponsor STATE OF VERMONT)
+    (Runway CDA 02/20)<-[HAS_RUNWAY]-(Airport CALEDONIA COUNTY (CDA))<-[OWNS]-(Sponsor STATE OF VERMONT)-[OWNS]->(Airport RUTLAND/SOUTHERN VERMONT RGNL (RUT))-[HAS_RUNWAY]->(Runway RUT 13/31)<-[FUNDS, item sentence]-(WorkItem 3-50-0015-065-2026#2 Reseal/Resurface Runway)<-[HAS_ITEM]-(Grant 3-50-0015-065-2026)<-[RECEIVED]-(Sponsor STATE OF VERMONT)
+    (Runway CDA 02/20)<-[HAS_RUNWAY]-(Airport CALEDONIA COUNTY (CDA))<-[OWNS]-(Sponsor STATE OF VERMONT)-[OWNS]->(Airport RUTLAND/SOUTHERN VERMONT RGNL (RUT))-[HAS_RUNWAY]->(Runway RUT 01/19)<-[FUNDS, item sentence]-(WorkItem 3-50-0015-065-2026#3 Reseal/Resurface Runway)<-[HAS_ITEM]-(Grant 3-50-0015-065-2026)<-[RECEIVED]-(Sponsor STATE OF VERMONT)
+    (Runway CDA 02/20)<-[HAS_RUNWAY]-(Airport CALEDONIA COUNTY (CDA))<-[OWNS]-(Sponsor STATE OF VERMONT)-[OWNS]->(Airport RUTLAND/SOUTHERN VERMONT RGNL (RUT))-[HAS_RUNWAY]->(Runway RUT 13/31)<-[FUNDS, item sentence]-(WorkItem 3-50-0015-065-2026#3 Reseal/Resurface Runway)<-[HAS_ITEM]-(Grant 3-50-0015-065-2026)<-[RECEIVED]-(Sponsor STATE OF VERMONT)
+    (Runway CDA 02/20)<-[HAS_RUNWAY]-(Airport CALEDONIA COUNTY (CDA))<-[OWNS]-(Sponsor STATE OF VERMONT)-[OWNS]->(Airport HARTNESS STATE (SPRINGFIELD) (VSF))-[HAS_RUNWAY]->(Runway VSF 05/23)<-[FUNDS, item sentence]-(WorkItem 3-50-0016-019-2025#1 Reconstruct Runway)<-[HAS_ITEM]-(Grant 3-50-0016-019-2025)<-[RECEIVED]-(Sponsor STATE OF VERMONT)
+    Cypher: MATCH (w1:Runway {key: $runway})<-[:ABOUT]-(:Finding)-[:FROM_RULE]->(:Rule {slug: 'eligible-nothing-funded'}) MATCH p = (w1)<-[:HAS_RUNWAY]-(a1:Airport)<-[:OWNS]-(o:Sponsor)-[:OWNS]->(a2:Airport)-[:HAS_RUNWAY]->(w2:Runway) <-[:FUNDS]-(i:WorkItem)<-[:HAS_ITEM]-(g:Grant)<-[:RECEIVED]-(r:Sponsor) WHERE a2 <> a1 AND EXISTS { (i)-[:ON_ASSET]->(:AssetType {runway_surface: true}) } AND NOT EXISTS { (g)-[:DESCRIBED_BY]->(:AwardRecord {pays_for: 'land acquisition'}) } AND (r = o OR EXISTS { (o)-[:SAME_AS]->(:Owner)<-[:SAME_AS|MAY_BE_SAME]-(r) }) RETURN p ORDER BY g.key, i.key, w2.key
+  Where the airport is
+    (Airport CALEDONIA COUNTY (CDA))-[IN_STATE]->(State VERMONT)
+    Cypher: MATCH p = (:Airport {key: $airport})-[:IN_STATE]->(:State) RETURN p
+  Where the readings come from
+    (Runway CDA 02/20)-[HAS_READING]->(ConditionReading POOR 2026-11-26)-[IN_CYCLE]->(DataCycle Cycle 2026-11-26)-[FROM_FILE]->(SourceFile 26_Nov_2026_APT_CSV.zip)
+    Cypher: MATCH p = (:Runway {key: $runway})-[:HAS_READING]->(:ConditionReading)-[:IN_CYCLE]->(:DataCycle {latest: true})-[:FROM_FILE]->(:SourceFile) RETURN p
+  Why it is flagged
+    (Rule R4 eligible-nothing-funded)<-[FROM_RULE]-(Finding R4 CDA 02/20 at 2026-11-26)-[ABOUT]->(Runway CDA 02/20)
+    Cypher: MATCH p = (:Rule)<-[:FROM_RULE]-(f:Finding)-[:ABOUT]->(:Runway {key: $runway}) RETURN p ORDER BY f.key

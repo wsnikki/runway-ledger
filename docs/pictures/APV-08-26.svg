@@ -3,7 +3,7 @@
 <defs><marker id="arrow-2E7D32" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2E7D32"/></marker><marker id="arrow-607D8B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#607D8B"/></marker><marker id="arrow-8A8A8A" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8A8A8A"/></marker><marker id="arrow-E53935" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#E53935"/></marker><marker id="arrow-EF6C00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#EF6C00"/></marker></defs>
 <rect width="100%" height="100%" fill="#FFFFFF"/>
 <text x="24" y="38" font-size="22" font-weight="700" fill="#1A1A1A">Why is runway APV 08/26 flagged?</text>
-<text x="24" y="62" font-size="13" fill="#546E7A">APPLE VALLEY (APV), APPLE VALLEY CA. The FAA grant file names the airport and the work, never the runway. The quoted sentence is from the Treasury record.</text>
+<text x="24" y="62" font-size="13" fill="#546E7A">APPLE VALLEY (APV), APPLE VALLEY CA. The FAA grant file names the airport and the work, never the runway. The quoted sentence is from the award record on USAspending.gov.</text>
 <text x="24" y="82" font-size="12" fill="#546E7A">Last reported POOR. Inspector's remark: "LRG CRACKS, RAVELING."</text>
 <line x1="552.0" y1="135.0" x2="632.0" y2="135.0" stroke="#607D8B" stroke-width="1.3" marker-end="url(#arrow-607D8B)"/>
 <line x1="248.0" y1="135.0" x2="328.0" y2="135.0" stroke="#607D8B" stroke-width="1.3" marker-end="url(#arrow-607D8B)"/>
@@ -75,7 +75,7 @@
 <text x="892.0" y="368.0" fill="#E53935" font-size="10" font-weight="600" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" paint-order="stroke">ABOUT</text>
 <text x="896.0" y="404.0" fill="#E53935" font-size="10" font-weight="600" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" paint-order="stroke">FROM_RULE</text>
 <line x1="24" y1="478" x2="74" y2="478" stroke="#2E7D32" stroke-width="2.4"/>
-<text x="86" y="482" font-size="12" fill="#1A1A1A">FUNDS: certain. A sentence of the Treasury record names the runway, or it is the only runway of the airport.</text>
+<text x="86" y="482" font-size="12" fill="#1A1A1A">FUNDS: certain. A sentence of the award record names the runway, or it is the only runway of the airport.</text>
 <line x1="24" y1="500" x2="74" y2="500" stroke="#EF6C00" stroke-width="2.4" stroke-dasharray="7 5"/>
 <text x="86" y="504" font-size="12" fill="#1A1A1A">MAY_FUND: a candidate. The airport has several runways and no sentence settles which.</text>
 <line x1="24" y1="522" x2="74" y2="522" stroke="#8A8A8A" stroke-width="1.8" stroke-dasharray="2 4"/>

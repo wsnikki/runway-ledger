@@ -1,13 +1,13 @@
 # Runway Ledger: the classes of the small ontology, and the links allowed between them.
 #
 # AUTHOR'S PART. The `definition` of each class is written by Sangnan Wu, by hand, in her own
-# words: one line per class. Nothing fills these lines in for her. Until a line is written,
-# `ledger check` lists that class as "no definition yet".
+# words: one line per class. Nothing fills these lines in for her. `ledger check` says in one
+# line how many of them are written.
 #
 # Everything else in this file is machinery: the graph label, how the key is made, and where
 # the data comes from. `ledger build` copies this file into the graph: each class becomes a
-# Class node that holds its definition, and the links at the end become the Relate graph type,
-# so the engine itself refuses a link between the wrong kinds of node.
+# Class node, which holds her definition once she has written it, and the links at the end
+# become the Relate graph type, so the engine itself refuses a link between the wrong kinds of node.
 
 classes:
   - label: Sponsor
@@ -85,7 +85,7 @@ classes:
   - label: Owner
     name: Owner
     key: the distinctive words of the owner's name on the FAA record, then '|', then the state code
-    source: derived in the graph by rule V5, where two Sponsor spellings meet at one airport
+    source: derived in the graph by rule V6, where two Sponsor spellings meet at one airport
     definition: ""
 
   - label: FiscalYear

@@ -90,11 +90,53 @@ def test_dates_are_dates_again_after_the_load(page_engine):
 def test_every_statement_the_page_runs_is_in_the_data_file(exported):
     data = exported["data"]
     assert data["derive"]["rules"] == derive.RULES_IN_ORDER
-    assert [statement.split("[l:")[1].split("]")[0] for statement in data["derive"]["clear"][1:5]] == list(derive.VERDICT_LINKS)
+    cleared = [statement.split("[l:")[1].split("]")[0] for statement in data["derive"]["clear"] if "[l:" in statement]
+    assert cleared == list(derive.VERDICT_LINKS) and "EVIDENCED_BY" in cleared
     assert any("CREATE FULLTEXT INDEX airport_text" in statement for statement in data["schema"])
-    assert set(data["parity"]["queries"]) <= set(data["queries"])
+    parity = data["parity"]
+    assert set(parity["runway"]) | set(parity["owner"]) | set(parity["lists"]) <= set(data["queries"])
     for name in ("search", "sentence", "remove_sentence", "rules", "size", "engine"):
         assert name in data["queries"]
+
+
+def test_the_slice_holds_the_words_the_match_rule_compares_and_not_the_match(exported, page_engine):
+    data = exported["data"]
+    # The link from a work item to its sentence is derived, so it is not exported.
+    assert "EVIDENCED_BY" not in {step["type"] for step in data["links"]}
+    mention = [step for step in data["nodes"] if step["label"] == "Mention"][0]["rows"][0]
+    assert {"quote", "designators", "verbs", "kinds"} <= set(mention)
+    assert any(row.get("stems") for step in data["nodes"] if step["label"] == "WorkType" for row in step["rows"])
+    # Loaded and derived as the page does it, rule V1 makes the links again.
+    made = graph.one(page_engine, "MATCH ()-[e:EVIDENCED_BY {rule: 'V1'}]->() RETURN count(e) AS n")
+    assert made == 6
+
+
+def test_the_owner_case_draws_the_path_rule_r12_walked(exported, page_engine):
+    data = exported["data"]
+    case = [case for case in data["meta"]["cases"] if case["role"] == "owner"][0]
+    assert case["name"] == "TEST COUNTY" and case["label"] == "One owner, two airports"
+    owner = run(page_engine, data, "owner", owner=case["owner"])
+    assert [row["rule"] for row in owner] == ["R12"] and "NIL 01/19, NIL 10/28" in owner[0]["detail"]
+    here = run(page_engine, data, "owner_here", owner=case["owner"])
+    assert [(row["code"], row["rwy_id"], row["rule"]) for row in here] == [("NIL", "01/19", "R4"), ("NIL", "10/28", "R4")]
+    there = run(page_engine, data, "owner_there", owner=case["owner"])
+    assert [(row["code"], row["rwy_id"], row["grant"], row["walked"]) for row in there] == [
+        ("IMP", "15/33", "3-99-0014-001-2026", "SAME_AS")]
+    assert "RUNWAY 15/33" in there[0]["quotes"][0]
+    # The walk as one path: runway, airport, owner, other airport, runway, work item, grant, recipient.
+    path = run(page_engine, data, "owner_path", owner=case["owner"])
+    assert [(row["nothing_funded_here"], row["runway_money_there"], row["links_walked"]) for row in path] == [
+        ("NIL 01/19", "IMP 15/33", 7), ("NIL 10/28", "IMP 15/33", 7)]
+    assert path[0]["recipient"] == "County of Test"
+
+
+def test_the_lists_of_the_two_rules_that_are_not_about_a_runway(exported, page_engine):
+    data = exported["data"]
+    airports = run(page_engine, data, "flagged_airports", rule="R11")
+    assert [(row["code"], row["rwy_id"]) for row in airports] == [("NEW", "14/32")]
+    owners = run(page_engine, data, "flagged_owners", rule="R12")
+    assert [row["name"] for row in owners] == ["TEST COUNTY"]
+    assert run(page_engine, data, "flagged", rule="R12") == []
 
 
 def test_the_opening_case_is_a_runway_whose_money_went_to_the_runway_beside_it(exported, page_engine):
@@ -102,6 +144,7 @@ def test_the_opening_case_is_a_runway_whose_money_went_to_the_runway_beside_it(e
     first = data["meta"]["cases"][0]
     assert first["role"] == "start" and first["name"] == "TWO 09/27"
     assert [case["role"] for case in data["meta"]["cases"]].count("compare") == 1
+    assert [case["role"] for case in data["meta"]["cases"]][:2] == ["start", "owner"]
     findings = run(page_engine, data, "findings", subjects=[first["runway"]])
     assert [row["rule"] for row in findings] == ["R1"]
     grants = [row["grant"] for row in run(page_engine, data, "grants", airport=first["airport"], runway=first["runway"])]
@@ -130,12 +173,13 @@ def test_removing_the_sentence_and_putting_it_back_with_the_page_statements(expo
     assert not [link for link in without[0] if link[2] in ("RULED_OUT", "FUNDS")]
     assert without[1] == ["R3"] and before[1] == ["R1"]
 
+    # Put back what the load wrote. The link to the work item is not put back: rule V1 derives it.
+    assert sorted(saved["items"]) == ["3-99-0002-001-2026#1", "3-99-0002-001-2026#2"]
     steps = {step["label"]: step["cypher"] for step in data["nodes"]}
     links = {step["type"]: step["cypher"] for step in data["links"]}
     page_engine.execute(steps["Mention"], {"rows": [saved["props"]]})
     page_engine.execute(links["HAS_MENTION"], {"rows": [[saved["record"], saved["props"]["key"], {}]]})
     page_engine.execute(links["NAMES"], {"rows": [list(row) for row in saved["names"]]})
-    page_engine.execute(links["EVIDENCED_BY"], {"rows": [list(row) for row in saved["items"]]})
     derive.derive(page_engine)
     assert look() == before
 
@@ -145,7 +189,8 @@ def test_the_headline_numbers_are_those_of_the_full_store(store, exported):
     report = json.loads((exported["out"] / "numbers.json").read_text(encoding="utf-8"))
     assert report["headline"]["work_items_for_runway_work"] == full["money"]["work_items"]
     assert report["headline"]["named_by_the_faa_grant_file"] == 0
-    assert report["headline"]["named_by_the_treasury_record"] == full["money"]["treasury_record_names_a_runway"]
+    assert report["headline"]["named_by_the_award_record"] == full["money"]["award_record_names_a_runway"]
+    assert report["parts"] == full["parts"]
     assert report["store"]["nodes"] == sum(row["n"] for row in full["nodes"])
     assert {row["rule"]: row["made"] for row in report["rules"]} == {row["rule"]: row["made"] for row in full["rules"]}
     assert report["slice"]["nodes_loaded"] < report["store"]["nodes"]

@@ -1,7 +1,8 @@
 # Runway Ledger: the competency questions.
 #
 # AUTHOR'S PART. Sangnan Wu writes the twelve questions herself, by hand, in plain English.
-# Nothing fills them in for her. Until she does, this list is empty and `ledger ask` says so.
+# Nothing fills them in for her. `ledger ask` runs the ones that are written here and says how
+# many of the twelve that is.
 #
 # One entry per question:
 #
@@ -22,4 +23,22 @@
 #             or rows in order (expected: [[TX, 74], [AK, 49]])
 #   path      optional; a query that returns paths, to show the walk behind the answer
 
-questions: []
+questions:
+  - id: 1
+    question: >-
+      I want to know the condition of all the runways.
+    cypher: |
+      MATCH (c:DataCycle {latest: true})<-[:IN_CYCLE]-(r:ConditionReading)<-[:HAS_READING]-(w:Runway)
+      RETURN coalesce(r.grade, 'not reported') AS condition, count(w) AS runways
+      ORDER BY runways DESC
+  - id: 2
+    question: >-
+      Since most runway conditions are not reported, how do we allocate the money? Maybe the ones
+      not reported are the ones that need it most.
+    cypher: |
+      MATCH (c:DataCycle {latest: true})<-[:IN_CYCLE]-(r:ConditionReading)<-[:HAS_READING]-(w:Runway)<-[:HAS_RUNWAY]-(a:Airport)
+      WHERE r.grade IS NULL
+      RETURN a.public_use AS open_to_the_public, a.npias AS can_get_federal_grants, w.paved AS paved,
+             count(w) AS runways_not_reported,
+             count(CASE WHEN EXISTS { (w)<-[:FUNDS]-(:WorkItem) } THEN 1 END) AS with_certain_runway_money
+      ORDER BY runways_not_reported DESC

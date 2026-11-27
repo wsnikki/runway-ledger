@@ -1,24 +1,23 @@
 # Status
 
-Dated **27 November 2026**. Every number here was printed by a command on that day, on macOS 26.5 on Apple silicon. Run `ledger stats` and `ledger check` to see the numbers of today. The whole output of `ledger stats` is in [samples/stats.txt](samples/stats.txt).
+Dated **27 November 2026**. Every number here was printed by a command on that day, on macOS 26.5 on Apple silicon with Python 3.9.6. Run `ledger stats` and `ledger check` to see the numbers of today. The whole output of `ledger stats --full` is in [samples/stats-full.txt](samples/stats-full.txt).
 
 ## What works
 
 | Part | How it was checked |
 |---|---|
-| `ledger build` | Downloads four FAA airport cycles and three grant years, reads the Treasury records from the committed copy, derives every verdict and finding, writes `runway-ledger.rl`. 51 seconds in a fresh clone, with the downloads; the counts and the findings came out the same. With `--refresh-awards` it fetched every Treasury record again in 164 seconds, and none had changed. It is the only command that writes. |
-| `ledger check` | Runs each of the twelve finding rules again and compares with the store, checks six conditions on the verdicts and their evidence, reports on the graph type. About 7 seconds. It ends with "Check passed." |
-| `ledger why`, `flagged`, `evidence`, `stats`, `picture` | All read-only. `why`, `flagged`, `stats` and `check` take `--format json`. Four sample outputs are in [samples/](samples/), and a test compares them with what the commands print. |
-| The live page, `docs/demo/` | Relate's browser build loads the slice, derives, removes a sentence and puts it back. Tested headless in the Chromium, WebKit and Firefox builds of Playwright, with no console error or warning. The page was ready in 1.8 seconds in Chromium and in WebKit, and in 11.3 seconds in Firefox. |
-| Parity of the page and the file | "Parity: 12 finding rules (682 findings), 5 verdict rules and 57 page queries on 5 runways give the same rows on runway-ledger.rl (relate-db 1.3.0) and on @relate/relate-wasm 1.3.0 loaded from data.json; one sentence removed and put back gives the same links and findings on both. 76 comparisons, 0 different." Printed by `python -m tests.test_web_parity`, which needs Node. |
-| `ledger mcp` | Three read-only tools over MCP. Tested with a scripted client and a host that starts it as a process. One session with a model-driven agent is published in [agent/session/](agent/session/): one run, five questions, five right. |
-| The Relate tool's MCP server | `ledger agent-check` with the Relate tool 1.3.0: the read answered 375, the write was refused. Scripted client only. |
-| Tests | 337 pass and 3 are skipped, in about 40 seconds: `python -m pytest`. The 3 need Playwright, which is not a dependency; with it they pass. |
-| A fresh clone | A clone into a temporary folder, a new virtual environment, every command of the README as written, once with Python 3.9.6 and once with Python 3.12.13. `git status` stayed clean after every command. `ledger build` is the exception: it writes the store, and `ledger export-web` after it writes the page's data again. |
+| `ledger build` | Reads four FAA airport cycles and three grant years, reads the award records from the committed copy, derives every verdict and finding, writes `runway-ledger.rl`. 36 seconds with the FAA files already on disk. It is the only command that writes. |
+| The match in the graph | Rule V1 decides which sentence belongs to which work item. Before the change Python made that match; the rule made the same 3,245 links and the same 2,906 `FUNDS` links on the full data. |
+| `ledger check` | Runs each of the twelve finding rules again and compares with the store, checks seven conditions on the verdicts and their evidence, reports on the graph type. About 7 seconds. It ends with "Check passed." |
+| `ledger why`, `flagged`, `brief`, `evidence`, `stats`, `ask`, `picture` | All read-only. Eight sample outputs are in [samples/](samples/), and a test compares them with what the commands print. |
+| The live page, `docs/demo/` | Relate's browser build loads the slice, derives, removes a sentence and puts it back, and draws the path of one owner. Tested headless in the Chromium, WebKit and Firefox builds of Playwright at 1280 by 720, with no console error or warning; in Chromium and WebKit also at 1366 by 768 and 390 by 844, where the quoted sentence and its button are on the first screen and nothing scrolls sideways. Ready in 2.4 seconds in Chromium, 2.1 in WebKit, 12.0 in Firefox. |
+| Parity of the page and the file | "Parity: 12 finding rules (679 findings), 6 verdict rules and 85 page queries on 5 runways and 1 owner give the same rows on runway-ledger.rl (relate-db 1.3.0) and on @relate/relate-wasm 1.3.0 loaded from data.json; one sentence removed and put back gives the same links and findings on both. 105 comparisons, 0 different." Printed by `python -m tests.test_web_parity`, which needs Node. |
+| `ledger mcp` | Three read-only tools over MCP. Tested with a scripted client and a host that starts it as a process. One session with a model-driven agent, made before the rules were renumbered, is in [agent/session/](agent/session/): one run, five questions, five right. |
+| Tests | 386 pass and 13 are skipped: `python -m pytest`. The 13 need Playwright, which is not a dependency; with it they pass. |
 
 ## The numbers
 
-Store: `runway-ledger.rl`, 15.2 MB, 178,180 nodes, 417,325 links, built with `relate-db` 1.3.0. Latest FAA cycle: 26 November 2026. Grants: fiscal years 2024 to 2026.
+Store: `runway-ledger.rl`, 16.7 MB, 178,178 nodes, 417,294 links, built with `relate-db` 1.3.0. Latest FAA cycle: 26 November 2026. Grants: fiscal years 2024 to 2026. 97,016 of the nodes are private-use airfields with their runways and readings, which no rule reads; the working set is 81,162 nodes.
 
 | Fact | Count |
 |---|---|
@@ -29,35 +28,36 @@ Store: `runway-ledger.rl`, 15.2 MB, 178,180 nodes, 417,325 links, built with `re
 | Grants loaded | 10,160, of which 9,250 joined to one airport |
 | Grant lines that pay for runway work | 3,074, in 2,206 grants |
 | Of those, the FAA grant file names the runway | 0 |
-| Of those, a sentence of the Treasury record names a runway | 2,721 (88.5%) |
+| Of those, a sentence of the award record names a runway | 2,721 (88.5%) |
 | At airports with several runways: resolved by the text | 1,345 of 1,417 (94.9%) |
 | At airports with one runway: the text names that runway, where both sources speak | 1,229 of 1,254 (98.0%) |
-| Links from a work item to a runway | `MAY_FUND` 4,597, `FUNDS` 2,906, `RULED_OUT` 1,546 |
-| Findings | 682, about 628 different runways, airports and owners |
+| Links from a work item to its sentence, made by rule V1 | 3,245: 3,160 `item sentence`, 85 `grant text` |
+| Links from a work item to a runway | `MAY_FUND` 4,597, `FUNDS` 2,906, `RULED_OUT` 1,542 |
+| Findings | 679, about 626 different runways, airports and owners |
 
-The 232 split with no overlap: R1 7, R2 17, R3 6, R4 45, R5 102, R6 33, and 22 left out (7 at a closed airport, 3 military, 12 closed by an FAA remark). Every rule with its count is in [rules.md](rules.md).
+The 232 split with no overlap: R1 6, R2 17, R3 7, R4 45, R5 102, R6 33, and 22 left out (7 at a closed airport, 3 military, 12 closed by an FAA remark). Every rule with its count is in [rules.md](rules.md).
 
-The live page holds a slice: 560 airports, 9,845 nodes and 24,120 links loaded, 10,657 nodes and 28,618 links after deriving.
+The live page holds a slice: 558 airports, 9,811 nodes and 23,571 links loaded, 10,619 nodes and 28,488 links after deriving.
 
 ## Checked against something outside the graph
 
 - Three numbers were measured straight from the FAA CSV files of the 26 November 2026 cycle before the graph existed: 23,215 runways, 7,480 at public-use facilities, 375 of those last reported POOR or FAILED. The graph gives the same three, and a test holds them.
 - The FAA reports that 97.7 percent of runways at airports in the national plan were rated excellent, good or fair in fiscal year 2023. The graph gives 97.3 percent for the latest cycle: 4,188 of 4,306 graded paved runways.
-- Read by hand: all 7 findings of rule R1 with their sentences; 30 resolved work items picked at random, 30 right; 30 `SAME_AS` owner pairs picked at random, 30 the same body.
+- Read by hand: all 6 findings of rule R1 with their sentences; 30 resolved work items drawn at random, of which 28 rest on the item's own sentence and name the right runway and 2 rest on `grant text` ([rules.md](rules.md) lists the reading).
+- The example runway P10 04/22 was read in the raw FAA files (one runway, 4,200 feet, POOR; two grants "Reconstruct Runway"), and its two award records were fetched again from USAspending.gov: the same text as the committed copy, which names runway 4/22 and construction. Four of the six records looked up for the Vermont and Florence examples came back with the same text; the other two (the runway extensions at FSO and MVL) have no record there, as in the committed copy.
 
 ## What is not tested
 
-- Linux and Windows. Only macOS on Apple silicon was used. The workflow in `.github/workflows/tests.yml` runs the README's first commands and the tests on Linux and macOS; it has not run yet.
-- The live page in a retail Safari, Firefox, Chrome or Edge, on a phone, or served from GitHub Pages.
-- Any agent harness but Claude Code, any model but `claude-haiku-5-5`, more than one run, and the Relate tool's MCP server with a model-driven agent.
-- No comparison of an agent with the graph against an agent without it is published. A pilot showed a strong agent answers such questions correctly from the raw files.
+- Linux and Windows. Only macOS on Apple silicon was used. The workflow in `.github/workflows/tests.yml` has not run yet.
+- The live page in a retail Safari, Firefox, Chrome or Edge, on a real phone, or served from GitHub Pages. Why Firefox takes five times as long to load and derive was not found out.
+- An agent with the graph against an agent with only the raw files. That measure was planned and is not done. The one published session is a single run from before the last changes to the rules.
+- `ledger build` with the downloads, `--refresh-awards`, and `ledger agent-check`, after the changes of this day.
 - A newer `relate-db` than 1.3.0. The pin stays.
-- The switch to the FAA's full archive inside `ledger build`, and a build while a source site is down. No download failed.
-- The match of a work item to its sentence, beyond the hand checks above. No full audit of the 2,857 `FUNDS` links by text was done.
+- No full audit of the 2,857 `FUNDS` links by text was done.
 
 ## The author's own part
 
-The twelve competency questions and the one-line definition of each class are the author's to write, by hand. Today `questions/questions.yaml` holds 0 questions and `ontology/classes.yaml` 0 of 17 definitions. `ledger ask` says "No questions yet", and `ledger check` lists the classes with no definition.
+Not written yet: 10 of the 12 competency questions and 17 of the 17 class definitions. The author writes them by hand. `ledger ask` runs the 2 questions that exist and says so; `ledger check` gives the count of definitions in one line.
 
 ## Limits
 

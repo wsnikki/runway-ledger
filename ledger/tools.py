@@ -18,7 +18,7 @@ from typing import Dict, List
 
 from ledger import evidence, graph, why
 
-FORMAT_WHICH = "runway-ledger/which-runway/1"
+FORMAT_WHICH = "runway-ledger/which-runway/2"
 FORMAT_RULED_OUT = "runway-ledger/ruled-out/1"
 
 NOT_SAID = "The record does not say which runway."
@@ -33,7 +33,7 @@ OPTIONAL MATCH (g)-[:DESCRIBED_BY]->(r:AwardRecord)
 RETURN g.key AS grant, y.year AS fiscal_year, toString(g.award_date) AS awarded, g.total_usd AS grant_usd,
        g.summary AS project_summary, g.block_grant AS block_grant, s.name AS recipient,
        a.key AS airport_key, a.arpt_id AS airport, a.facility_name AS airport_name, state.name AS state,
-       r.key AS record, r.url AS record_url, r.phases AS phases, r.design_only AS design_only,
+       r.key AS record, r.url AS record_url, r.phases AS phases, r.pays_for AS pays_for,
        [(r)-[:NAMES_AIRPORT]->(p:Airport) | p.arpt_id] AS record_names_airports
 """
 
@@ -147,13 +147,15 @@ def which_runway(db, grant: str) -> Dict[str, object]:
     if head["block_grant"]:
         answer += " This is a state block grant: the FAA grant file names the state and no airport."
         if head["record_names_airports"]:
-            answer += " Its Treasury record names: %s." % ", ".join(sorted(head["record_names_airports"]))
-    if head["design_only"]:
+            answer += " Its award record names: %s." % ", ".join(sorted(head["record_names_airports"]))
+    if head["pays_for"] == "design":
         answer += " The record speaks of design only, not construction."
+    if head["pays_for"] == "land acquisition":
+        answer += " By the record the grant pays for land acquisition, not for work on the pavement."
     out = {"format": FORMAT_WHICH, "found": True, "answer": answer}
     out.update(head)
     out["block_grant"] = bool(head["block_grant"])
-    out["design_only"] = bool(head["design_only"])
+    out["design_only"] = head["pays_for"] == "design"
     out["phases"] = list(head["phases"] or [])
     out["record_names_airports"] = sorted(head["record_names_airports"] or [])
     out["runway_work_items"] = runway_items

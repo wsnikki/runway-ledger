@@ -54,7 +54,8 @@ export function readRule(db, data, key) {
 }
 
 // Remove one quoted sentence (a Mention node) and derive again. Returns what is needed to
-// put it back: its properties and its links, as rows for the load statements of data.json.
+// put it back: its properties and the two links the load wrote, as rows for the load statements
+// of data.json. Its link to a work item is not saved: rule V1 derives that link.
 export function removeSentence(db, data, mention) {
   const saved = run(db, data.queries.sentence, { mention }).rows[0];
   if (!saved) throw new Error("no sentence " + mention);
@@ -64,13 +65,13 @@ export function removeSentence(db, data, mention) {
 }
 
 // Put a removed sentence back with the same load statements that created it, and derive again.
+// Nothing ties it to a work item here. Rule V1 does that when the rules run.
 export function restoreSentence(db, data, saved) {
   const nodeStep = data.nodes.find((step) => step.label === "Mention");
   const linkStep = (type) => data.links.find((step) => step.type === type);
   let ms = run(db, nodeStep.cypher, { rows: [saved.props] }).ms;
   ms += run(db, linkStep("HAS_MENTION").cypher, { rows: [[saved.record, saved.props.key, {}]] }).ms;
   if (saved.names.length) ms += run(db, linkStep("NAMES").cypher, { rows: saved.names }).ms;
-  if (saved.items.length) ms += run(db, linkStep("EVIDENCED_BY").cypher, { rows: saved.items }).ms;
   const derived = derive(db, data);
   return { derived, cypher: nodeStep.cypher, ms };
 }

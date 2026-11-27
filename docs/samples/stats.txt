@@ -1,144 +1,30 @@
-Store runway-ledger.rl, 15.2 MB
-Nodes: 178180
-  Airport               20841
-  AssetType               179
-  AwardRecord            2758
-  Class                    17
-  ConditionReading      94015
-  DataCycle                 4
-  Finding                 682
-  FiscalYear                3
-  Grant                 10160
-  Mention                2787
-  Owner                  1002
-  Rule                     17
-  Runway                24923
-  SourceFile                8
-  Sponsor                5298
-  State                    59
-  WorkItem              15401
-  WorkType                 26
-Links: 417325
-  ABOUT                   682
-  APPLIES_TO               17
-  BECAUSE_OF             2273
-  DESCRIBED_BY           2758
-  EVIDENCED_BY           3245
-  FOR_AIRPORT            9250
-  FOR_STATE               825
-  FROM_FILE              2765
-  FROM_RULE               682
-  FUNDS                  2906
-  HAS_ITEM              15401
-  HAS_MENTION            2787
-  HAS_READING           94015
-  HAS_RUNWAY            24923
-  IN_CYCLE              94015
-  IN_STATE              20694
-  IN_YEAR               10160
-  MAY_BE_SAME             545
-  MAY_FUND               4597
-  NAMES                  2735
-  NAMES_AIRPORT            96
-  NEXT                  69092
-  NEXT_CYCLE                3
-  OF_TYPE               19062
-  ON_ASSET              15401
-  OWNS                   5207
-  RECEIVED              10160
-  RULED_OUT              1546
-  SAME_AS                1483
-Source files (each a SourceFile node with its address, checksum and fetch time)
-  31_Oct_2024_APT_CSV.zip      2026-11-27T08:27:32Z  sha256 a690e4ed743a...  FAA airport data, cycle 2024-10-31
-  27_Nov_2025_APT_CSV.zip      2026-11-27T08:27:29Z  sha256 3a9d93f8e3f0...  FAA airport data, cycle 2025-11-27
-  29_Oct_2026_APT_CSV.zip      2026-11-27T08:27:27Z  sha256 6e1e422f483d...  FAA airport data, cycle 2026-10-29
-  26_Nov_2026_APT_CSV.zip      2026-11-27T08:25:38Z  sha256 eef99c93e896...  FAA airport data, cycle 2026-11-26
-  FY2024-AIP-grants.xlsx       2026-11-27T08:27:33Z  sha256 784d1e445b42...  FAA airport grants, fiscal year 2024
-  FY2025-AIP-grants.xlsx       2026-11-27T08:27:34Z  sha256 1c16930f8188...  FAA airport grants, fiscal year 2025
-  FY2026-AIP-grants.xlsx       2026-11-27T08:27:35Z  sha256 39ab1deb5a86...  FAA airport grants, fiscal year 2026
-  usaspending-awards.jsonl     2026-11-27T11:45:28Z  sha256 116443ec4108...  USAspending.gov award records, looked up by ID
-Data cycles
-  2024-10-31   20132 airports   24002 runways
-  2025-11-27   19745 airports   23603 runways
-  2026-10-29   19434 airports   23195 runways
-  2026-11-26   19451 airports   23215 runways
-Latest cycle 2026-11-26
-   23215 runways listed (the FAA file counts helipads and water lanes as runways)
-    7480 at public-use facilities
-    6883 of those carry a grade
-     375 of those are last reported POOR or FAILED
-     232 of those are paved runways (the ones rules R1 to R6 look at); 8 of them paved in part only
-     202 of those carry the inspector's remark
-    5156 public-use facilities, 3289 of them in the national plan (NPIAS) and so eligible for a federal airport grant
-  Paved runways at national-plan airports rated excellent, good or fair: 4188 of 4306 graded (97.3%).
-    The FAA's own figure is 97.7% for fiscal year 2023, against its goal of 93%.
-  The same share at public-use airports outside the plan: 671 of 785 (85.5%).
-Grants
-  FY2024   2736 grants   2568 joined to an airport (7 by an earlier code)  $6,789,007,482
-  FY2025   3707 grants   3321 joined to an airport (4 by an earlier code)  $9,044,165,010
-  FY2026   3717 grants   3361 joined to an airport (0 by an earlier code)  $8,521,658,894
-  not joined:   898  state-wide or state block grant code
-  not joined:     8  new airport, not in the airport file yet
-  not joined:     4  area-wide planning code
-  825 of the not joined are state block grants. 825 are linked to their state (FOR_STATE).
-    820 have a Treasury record; 96 of those records name one airport by its code, 53 name the airport and a runway.
-  15401 work items, 14980 (97.3%) start with a known verb
+Store runway-ledger.rl, 16.7 MB: 178,178 nodes, 417,294 links
+The whole FAA register is loaded, so most of the graph is private-use airfields. No rule reads them.
+   97,016 nodes (54.4%) are private-use: 15,656 airfields, their 17,314 runways, helipads and water lanes, 64,046 readings
+   81,162 nodes are the working set: 5,185 public-use airports with 7,609 runways and 29,969 readings, and all the money
+   52,715 of the 94,015 readings carry no grade; 50,308 of those are at private-use airfields
+Latest FAA cycle 2026-11-26, grants of fiscal years 2024 to 2026
+  23,215 runways listed (the FAA file counts helipads and water lanes as runways); 7,480 at public-use facilities
+   6,883 of those carry a grade; 375 are last reported POOR or FAILED; 232 of those are paved runways
 Which runway did the money pay for?
-   3074 grant lines (work items) pay for runway work, in 2206 grants; 1766 of them on the runway surface
-      0 of them: the FAA grant file names the runway
-   2721 of them (88.5%): a sentence of the Treasury record names a runway by number
-   2629 of them (85.5%): that sentence names a runway the register lists today, so the item FUNDS it
-  At airports with several runways (1417 work items, each a MAY_FUND candidate set):
-     1345 resolved by the text (94.9%): 1338 by the item's own sentence, 7 by the grant text
-       72 still open: 26 with no Treasury record, 42 where the sentence names a designator the register does not list, 4 where the record gives no number
-  At airports with one runway (1278 work items):
-     1229 the text names that runway; 25 the text names another designator; 24 the text is silent or missing
-    where both sources speak they agree 1229 times in 1254 (98.0%). 'Only runway' is an inference, not a statement of the grant.
-  In state block grants (349 work items, no airport in the FAA file): 55 where the record names the airport and the runway
-     30 with no link: the grant is for no single airport, or the airport lists no runway today
-  Links from a work item to a runway:
-    FUNDS      grant text           70
-    FUNDS      item sentence      2787
-    FUNDS      only runway          49
-    MAY_FUND                      4597
-    RULED_OUT  item sentence      1546
-  2787 quoted sentences name a runway (Mention nodes); 39 name a designator the register never listed, 32 a runway listed only in an earlier cycle
+   3,074 grant lines (work items) pay for runway work, in 2,206 grants
+       0 of them: the FAA grant file names the runway
+   2,721 of them (88.5%): a sentence of the award record on USAspending.gov names a runway by number
+   2,629 of them (85.5%): that sentence names a runway the register lists today, so the item FUNDS it
+  At airports with several runways: 1,345 of 1,417 work items resolved by the text (94.9%)
+  At airports with one runway: where both sources speak they agree 1,229 times in 1,254 (98.0%)
+  Links from a work item to a runway: MAY_FUND 4,597; FUNDS 2,906 (item sentence 2,787, grant text 70, only runway 49); RULED_OUT 1,542
 The 232 paved public-use runways last reported POOR or FAILED, each counted once
-     7  the airport got runway money and the Treasury record shows it went to another runway (R1)
-    17  the Treasury record names this runway (R2)
-     6  runway money at the airport, still unknown which runway (R3)
+     6  the airport got runway money and the award record shows it went to another runway (R1)
+    17  the award record names this runway (R2); by the record 5 pay for design only, 1 for land only
+     7  runway money at the airport, still unknown which runway (R3)
     45  eligible, paid directly, and no runway work funded (R4); 17 of them the main or only runway
    102  outside the national plan: no federal airport grant is possible (R5)
     33  any money is hidden inside a state block grant (R6)
      0  funded as the only runway, with no sentence that names it (no finding)
     22  left out of the rules: 7 at a closed airport, 3 military, 12 closed by the FAA remark on the runway
-Grade changes between two cycles loaded, runways at public-use airports
-  falls: 323, 314 of them with a new inspection date (rule R9 counts only these)
-  rises: 256, 227 of them with a new inspection date
-Owners. The owner on the FAA record and the grant recipient are often two spellings.
-  9213 grants are for an airport with an owner on the FAA record
-   3973 (43.1%) the recipient is spelled as the owner
-   2437 (26.5%) another spelling, SAME_AS one Owner: all distinctive words match
-   2803 (30.4%) another spelling, MAY_BE_SAME: they only meet at the airport
-    MAY_BE_SAME  they meet at an airport, the words differ       545
-    SAME_AS      all distinctive words match                     465
-    SAME_AS      the spelling on the FAA record                 1018
-Rules (verdicts are links, findings are nodes; `ledger check` runs them again)
-  V1  funds-by-item-sentence           2787
-  V2  funds-by-grant-text                70
-  V3  funds-only-runway                  49
-  V4  ruled-out-by-item-sentence       1546
-  V5  one-owner-two-spellings          2028
-  R1  money-went-to-another-runway        7
-  R2  named-by-the-record                17
-  R3  money-still-unknown                 6
-  R4  eligible-nothing-funded            45
-  R5  outside-the-system                102
-  R6  hidden-in-state-block-grant        33
-  R7  funded-not-yet-better               2
-  R8  funded-and-improved                23
-  R9  grade-fell                        314
-  R10 register-changed                   93
-  R11 text-and-register-disagree         35
-  R12 one-owner-two-airports              5
-  682 findings about 628 different runways, airports and owners; 50 of those carry more than one
+Rules: 6 verdict rules and 12 finding rules, each one Cypher statement on a Rule node
+  links made:  V1 3,245  V2 2,787  V3 70  V4 49  V5 1,542  V6 2,028
+  findings:    R1 6  R2 17  R3 7  R4 45  R5 102  R6 33  R7 1  R8 21  R9 314  R10 93  R11 35  R12 5
+  679 findings about 626 different runways, airports and owners
+More: ledger stats --full (every label and link type, source files, grants by year, grade changes, owners)

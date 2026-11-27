@@ -41,7 +41,7 @@ TOOLS = (
         "description": "Which runway did this FAA airport grant pay for? Give the grant number, for example "
                        "3-35-0024-045-2026. Returns, for each runway work item of the grant: the runways it FUNDS "
                        "(with the basis), the runways still only candidates (MAY_FUND), the runways RULED_OUT, and "
-                       "each quoted sentence of the Treasury record with its address. The first field, `answer`, "
+                       "each quoted sentence of the award record with its address. The first field, `answer`, "
                        "says 'The record does not say which runway' when that is the case.",
         "inputSchema": {"type": "object", "properties": {"grant": _text("the FAA grant number")},
                         "required": ["grant"], "additionalProperties": False},

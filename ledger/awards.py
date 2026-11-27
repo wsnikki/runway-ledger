@@ -1,8 +1,9 @@
 """The second source: one USAspending.gov award record per FAA grant, looked up by ID.
 
-The FAA grant file says "Rehabilitate Runway" and never names the runway. The US Treasury's
-spending site, USAspending.gov, holds one record for the same grant, and its description is
-written in sentences: "THIS PROJECT REHABILITATES 6,502 FEET OF EXISTING PAVED RUNWAY 9/27 ...".
+The FAA grant file says "Rehabilitate Runway" and never names the runway. USAspending.gov, the
+US Treasury's spending site, holds one award record for the same grant. The FAA files its text,
+and that text is written in sentences: "THIS PROJECT REHABILITATES 6,502 FEET OF EXISTING PAVED
+RUNWAY 9/27 ...".
 
 How the two join: the FAA grant number without its hyphens is the record's Award ID
 (3-35-0024-045-2026 -> 33500240452026). Records are fetched by that ID, 50 at a time, from the

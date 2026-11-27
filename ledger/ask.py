@@ -1,11 +1,12 @@
-"""`ledger ask`: run the fixed questions. No model and no key: each question is one Cypher query.
+"""`ledger ask`: run the author's questions. No model and no key: each question is one Cypher query.
 
-The questions are the author's own, written by hand in questions/questions.yaml.
+The questions are the author's own, written by hand in questions/questions.yaml. Twelve are
+planned. The command runs the ones that are written and says how many of the twelve that is.
 Each entry has:
   id        a number
   question  the question in her words
   cypher    the query that answers it
-  expected  the answer she expects (one value, one row, or a list of rows); optional
+  expected  the answer she expects, once she has checked it against the FAA files; optional
   path      a query that returns a path `p`, to show the walk behind the answer; optional
 """
 
@@ -23,6 +24,7 @@ from ledger.why import node_text, path_line
 
 MAX_ROWS = 25
 MAX_PATHS = 5
+PLANNED = 12
 
 
 class QuestionError(Exception):
@@ -101,9 +103,9 @@ def _print_table(columns: List[str], table: List[List[object]], say: Callable[[s
 
 def run_question(db, question: Dict[str, object], say: Callable[[str], None] = print) -> Optional[bool]:
     """Print one question. Returns True or False when `expected` is set, else None."""
-    say("Question %s. %s" % (question["id"], question["question"] or "(the question text is not written yet)"))
+    say("Question %s. %s" % (question["id"], question["question"]))
     if not question["cypher"]:
-        say("  No Cypher yet for this question.")
+        say("  This question has no Cypher: nothing to run.")
         say("")
         return None
     cursor = db.execute(question["cypher"])
@@ -117,12 +119,12 @@ def run_question(db, question: Dict[str, object], say: Callable[[str], None] = p
         verdict = matches(question["expected"], columns, table)
         say("Expected: %s. %s" % (question["expected"], "The answer matches." if verdict else "THE ANSWER DOES NOT MATCH."))
     else:
-        say("Expected: not set yet.")
+        say("Expected: none set. The author sets it when she has checked the answer against the FAA files.")
     say("Cypher")
     for line in question["cypher"].splitlines():
         say("  " + line)
-    say("Path")
     if question["path"]:
+        say("Path")
         walks = [row for row in db.execute(question["path"]).fetchall()]
         for row in walks[:MAX_PATHS]:
             for value in row.values():
@@ -131,20 +133,20 @@ def run_question(db, question: Dict[str, object], say: Callable[[str], None] = p
             say("  ... and %d more" % (len(walks) - MAX_PATHS))
         if not walks:
             say("  the path query returned nothing")
-    else:
-        say("  none given for this question")
     say("")
     return verdict
 
 
 def ask(store: Path, questions_path: Path, number: Optional[str] = None, say: Callable[[str], None] = print) -> int:
-    questions = load_questions(questions_path)
-    if not questions:
-        say("No questions yet in %s." % paths.show(questions_path))
-        say("The author writes the twelve questions herself, by hand, in that file.")
+    written = load_questions(questions_path)
+    state = "%d of %d questions are written, by the author, by hand, in %s." % (
+        len(written), PLANNED, paths.show(questions_path))
+    if not written:
+        say(state)
         return 0
+    questions = written
     if number is not None:
-        questions = [question for question in questions if question["id"] == str(number)]
+        questions = [question for question in written if question["id"] == str(number)]
         if not questions:
             say("ledger: no question with the id %s in %s" % (number, paths.show(questions_path)))
             return 1
@@ -162,5 +164,5 @@ def ask(store: Path, questions_path: Path, number: Optional[str] = None, say: Ca
         db.close()
     wrong = sum(1 for verdict in verdicts if verdict is False)
     checked = sum(1 for verdict in verdicts if verdict is not None)
-    say("%d question(s) run. %d with an expected answer, %d of those match." % (len(verdicts), checked, checked - wrong))
+    say("%s %d run. %d have an expected answer, %d of those match." % (state, len(verdicts), checked, checked - wrong))
     return 1 if wrong else 0

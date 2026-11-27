@@ -1,6 +1,6 @@
 {
-  "format": "runway-ledger/evidence/1",
-  "verdict": "FLO 01/19: POOR on 2026-11-26. FLO got runway surface money: 3 work item(s) in 3 grant(s). The Treasury record names runway 09/27, not 01/19. This runway is not the main runway.",
+  "format": "runway-ledger/evidence/2",
+  "verdict": "FLO 01/19: POOR on 2026-11-26. FLO got runway surface money: 3 work item(s) in 3 grant(s). The award record names runway 09/27, not 01/19. This runway is not the main runway.",
   "airport": {
     "code": "FLO",
     "icao": "KFLO",
@@ -86,6 +86,7 @@
         "record_phases": [
           "THIS GRANT FUNDS PHASE 1, WHICH CONSISTS OF DESIGN"
         ],
+        "record_pays_for": "design",
         "design_only": true,
         "sentences": [
           {
@@ -103,7 +104,7 @@
             "record_url": "https://www.usaspending.gov/award/ASST_NON_34500230492024_069"
           }
         ],
-        "rule": "V4",
+        "rule": "V5",
         "funds_instead": [
           "09/27"
         ]
@@ -123,6 +124,7 @@
         "record_phases": [
           "THIS GRANT FUNDS A PORTION OF PHASE 2, WHICH CONSISTS OF CONSTRUCTION"
         ],
+        "record_pays_for": "construction",
         "design_only": false,
         "sentences": [
           {
@@ -140,7 +142,7 @@
             "record_url": "https://www.usaspending.gov/award/ASST_NON_34500230522026_069"
           }
         ],
-        "rule": "V4",
+        "rule": "V5",
         "funds_instead": [
           "09/27"
         ]
@@ -160,6 +162,7 @@
         "record_phases": [
           "THIS GRANT FUNDS A PORTION OF PHASE 2, WHICH CONSISTS OF CONSTRUCTION"
         ],
+        "record_pays_for": "construction",
         "design_only": false,
         "sentences": [
           {
@@ -177,7 +180,7 @@
             "record_url": "https://www.usaspending.gov/award/ASST_NON_34500230532026_069"
           }
         ],
-        "rule": "V4",
+        "rule": "V5",
         "funds_instead": [
           "09/27"
         ]
@@ -203,8 +206,8 @@
       "at": "2026-11-26",
       "about": "Runway",
       "subject": "FLO 01/19",
-      "detail": "POOR on 2026-11-26. FLO got runway surface money: 3 work item(s) in 3 grant(s). The Treasury record names runway 09/27, not 01/19. This runway is not the main runway.",
-      "says": "A paved runway at an open public-use airport is last reported POOR or FAILED. Runway surface work was funded at its airport. The Treasury record of every such work item names another runway of the airport and not this one, so each is RULED_OUT for this runway.",
+      "detail": "POOR on 2026-11-26. FLO got runway surface money: 3 work item(s) in 3 grant(s). The award record names runway 09/27, not 01/19. This runway is not the main runway.",
+      "says": "A paved runway at an open public-use airport is last reported POOR or FAILED. Runway surface work was funded at its airport. The award record of every such work item names another runway of the airport and not this one, so each is RULED_OUT for this runway.",
       "key": "R1:22276.*A|01/19@2026-11-26"
     },
     {
@@ -214,12 +217,12 @@
       "about": "Runway",
       "subject": "FLO 01/19",
       "detail": "Fell from FAIR (2025-11-27) to POOR (2026-10-29), 1 step(s). The FAA record shows a new inspection, dated 2026-02-25.",
-      "says": "A runway at a public-use airport has a lower reported grade in one data cycle than in the cycle loaded before it, and the inspection date on the FAA record changed between the two. A fall with the same inspection date is not counted: it is not a new observation. `ledger stats` prints the rises beside the falls.",
+      "says": "A runway at a public-use airport has a lower reported grade in one data cycle than in the cycle loaded before it, and the inspection date on the FAA record changed between the two. A fall with the same inspection date is not counted: it is not a new observation. `ledger stats --full` prints the rises beside the falls.",
       "key": "R9:22276.*A|01/19@2026-10-29"
     }
   ],
   "may_claim": {
-    "funds": "This work item pays for this runway. Say the basis. 'only runway' is an inference from the register, not a statement of the record. A grant is not a finished repair.",
+    "funds": "This work item pays for this runway. Say the basis. 'only runway' is an inference from the register, not a statement of the record. Say what the record says the grant pays for (record_pays_for): land acquisition and design are not work on the pavement. A grant is not a finished repair.",
     "may_fund": "Nothing. The grant names the airport, and this runway is one of several it has. Say: the record does not say which runway.",
     "ruled_out": "This work item did not pay for this runway: its own sentence names another runway. Quote the sentence."
   },

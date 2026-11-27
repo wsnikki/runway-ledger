@@ -1,4 +1,4 @@
-"""Read runway designators out of the sentences of a USAspending award description.
+"""Read the sentences of a USAspending award description into words. Nothing here decides.
 
 A description has three parts:
 
@@ -6,12 +6,25 @@ A description has three parts:
 
 The middle part holds one sentence per piece of work ("THIS PROJECT RECONSTRUCTS 6,069 FEET
 OF EXISTING PAVED RUNWAY 8/26 ...") and sentences on the phase ("THIS GRANT FUNDS PHASE 1,
-WHICH CONSISTS OF DESIGN."). The sentences are not in the order of the FAA work items, so a
-work item is matched to a sentence by the kind of asset and the verb, never by position.
+WHICH CONSISTS OF DESIGN.").
 
-Everything here is plain text work with no graph and no network. What it returns is what the
-source says: the sentence, the designator as written, the feet and the phase. Which runway a
-work item pays for is decided later, inside the graph.
+This module is plain text work with no graph and no network. For each sentence it returns what
+the sentence holds:
+
+    designators  the runway numbers as written                    ['8/26']
+    verbs        the verb words as written                        ['RECONSTRUCTS']
+    kinds        the kinds of runway asset its words point to     ['surface']
+    surfaces     the surface words CONCRETE and ASPHALT, as written
+    feet         the feet of work
+    is_phase     whether it is a sentence on what the grant pays for
+
+and for the record, what its phase sentences say the grant pays for: design, construction,
+land acquisition or other.
+
+Which sentence belongs to which FAA work item, which runway a work item pays for, and what a
+sentence rules out are decided afterwards, inside the graph, by the Cypher of the Rule nodes
+(ontology/rules.yaml). The sentences are not in the order of the FAA work items, so that match
+goes by the kind of asset and the verb, never by position.
 """
 
 from __future__ import annotations
@@ -19,8 +32,12 @@ from __future__ import annotations
 import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
-ITEM_SENTENCE = "item sentence"
-GRANT_TEXT = "grant text"
+from ledger import vocab
+
+DESIGN = "design"
+CONSTRUCTION = "construction"
+LAND = "land acquisition"
+OTHER = "other"
 
 _MIDDLE = re.compile(
     r"ACTIVITIES TO BE PERFORMED\s*/\s*EXPECTED OUTCOMES\s*:(.*?)(?:INTENDED BENEFICIAR(?:Y|IES)\s*:|$)", re.S)
@@ -45,7 +62,12 @@ _FEET = re.compile(r"\b(\d{1,3}(?:,\d{3})+|\d+)\s+(?:LINEAR\s+)?(?:FEET|FOOT)\b"
 _PHASE = re.compile(r"^(?:THIS|THE|IS)\s+(?:(?:GRANTS?|PROJECT|PHASE)\s+)?FUNDS?\b")
 _DESIGN = re.compile(r"\bDESIGN\b|\bENGINEERING\b|\bENVIRONMENTAL\b|\bPLANNING\b|\bSTUDY\b")
 _CONSTRUCTION = re.compile(r"\bCONSTRUCTION\b|\bCONSTRUCT(?:S|ING)?\b|\bPAVING\b|\bPLACEMENT\b")
+# Land, not pavement: "THE ACQUISITION OF 3.67 ACRES IN FEE TITLE/EASEMENT". The word ACQUISITION
+# alone is not enough: a grant can acquire equipment.
+_LAND = re.compile(r"\bACRES?\b|\bLAND\b|\bEASEMENTS?\b|\bPARCELS?\b|\bFEE TITLE\b")
 _RUNWAY = re.compile(r"\bRUNWAYS?\b|\bRWYS?\b")
+# The two surface words whose first four letters are the FAA register's own code: CONC, ASPH.
+_SURFACE_WORD = re.compile(r"\b(CONCRETE|ASPHALT)\b")
 
 # Asset kinds that take the whole sentence: "RUNWAY END IDENTIFIER LIGHTS" is visual guidance,
 # not lighting, and not the runway surface.
@@ -69,49 +91,9 @@ _OTHER_ASSET = re.compile(
     r"\bWIND CONE|\bHANGARS?\b|\bTERMINAL\b|\bBUILDING\b|\bVAULT\b|\bEQUIPMENT\b|\bOBSTRUCTIONS?\b|\bLAND\b|"
     r"\bEASEMENTS?\b|\bWEATHER\b|\bGENERATOR\b|\bVEHICLE|\bSTUDY\b|\bPLAN\b")
 
-# The verb of a sentence (its stem) -> the FAA verbs it can stand for.
-_VERB_STEMS: Sequence[Tuple[str, Tuple[str, ...]]] = (
-    ("REHABILITAT", ("Rehabilitate",)),
-    ("RECONSTRUCT", ("Reconstruct",)),
-    ("RESEAL", ("Reseal", "Seal", "Resurface")),
-    ("RESURFAC", ("Resurface", "Reseal")),
-    ("SEAL", ("Seal", "Reseal")),
-    ("INSTALL", ("Install",)),
-    ("EXTEND", ("Extend", "Expand")),
-    ("EXPAND", ("Expand", "Extend")),
-    ("WIDEN", ("Expand", "Extend")),
-    ("SHIFT", ("Shift", "Reconfigure")),
-    ("RECONFIGUR", ("Reconfigure", "Shift")),
-    ("REALIGN", ("Realign",)),
-    ("STRENGTHEN", ("Strengthen",)),
-    ("CONSTRUCT", ("Construct",)),
-    ("REPLAC", ("Replace", "Reconstruct")),
-    ("ACQUIR", ("Acquire",)),
-    ("IMPROV", ("Improve",)),
-    ("REMOV", ("Remove",)),
-)
-_SURFACE_VERBS = ("Reseal", "Resurface", "Seal")
-
-
-def item_kinds(asset: str) -> List[str]:
-    """The asset of a FAA work item (ledger.vocab) -> the kinds of sentence that describe it."""
-    lower = asset.lower()
-    if "runway" not in lower:
-        return []
-    if "temporary closure" in lower:
-        return ["closure"]
-    if "guidance" in lower:
-        return ["guidance"]
-    if "safety area" in lower:
-        return ["safety area"]
-    kinds = []
-    if "lighting" in lower:
-        kinds.append("lighting")
-    if re.search(r"\bsign", lower):
-        kinds.append("signage")
-    if "marking" in lower:
-        kinds.append("marking")
-    return kinds or ["surface"]
+_STEMS = tuple(vocab.all_stems())
+# A sentence that seals or resurfaces is about the pavement, whatever else it names.
+_SURFACE_STEMS = tuple(sorted({stem for verb in ("Reseal", "Resurface", "Seal") for stem in vocab.verb_stems(verb)}))
 
 
 def split_sentences(description: str) -> List[str]:
@@ -189,21 +171,20 @@ def match_runway(written: str, runway_ids: Sequence[str]) -> Optional[str]:
     return hits[0] if len(hits) == 1 else None
 
 
-def sentence_verbs(sentence: str) -> List[str]:
-    """The FAA verbs a sentence can stand for: the words right after "THIS PROJECT", and in a
-    phase sentence the words after "CONSISTS OF"."""
+def verb_words(sentence: str) -> List[str]:
+    """The verb words of a sentence, as written: the words right after "THIS PROJECT", and in a
+    phase sentence the words after "CONSISTS OF". A word counts when it starts with a stem that
+    some FAA verb lists (ledger.vocab.SENTENCE_STEMS): 'REHABILITATES', 'RESEALS'."""
     words = re.findall(r"[A-Z]+", sentence.upper())
     head = words[2:6]
     if "CONSISTS" in words:
         start = words.index("CONSISTS") + 2
         head = head + words[start:start + 3]
-    verbs: List[str] = []
+    found: List[str] = []
     for word in head:
-        for stem, names in _VERB_STEMS:
-            if word.startswith(stem):
-                verbs.extend(name for name in names if name not in verbs)
-                break
-    return verbs
+        if word.startswith(_STEMS) and word not in found:
+            found.append(word)
+    return found
 
 
 def sentence_kinds(sentence: str, verbs: Optional[Sequence[str]] = None) -> List[str]:
@@ -220,11 +201,20 @@ def sentence_kinds(sentence: str, verbs: Optional[Sequence[str]] = None) -> List
     if other and other.start() < runway.start():
         return []
     kinds = [kind for kind, pattern in _PART_KINDS if pattern.search(text)]
-    verbs = sentence_verbs(sentence) if verbs is None else verbs
+    verbs = verb_words(sentence) if verbs is None else verbs
     # "RESEALS AND REPAINTS MARKINGS FOR 3,500 FEET OF RUNWAY 1/19 PAVEMENT" is surface work too.
-    if not kinds or any(verb in _SURFACE_VERBS for verb in verbs):
-        kinds.append("surface")
+    if not kinds or any(word.startswith(_SURFACE_STEMS) for word in verbs):
+        kinds.append(vocab.SURFACE)
     return kinds
+
+
+def surface_words(sentence: str) -> List[str]:
+    """CONCRETE and ASPHALT as the sentence writes them, each once, in order."""
+    found: List[str] = []
+    for word in _SURFACE_WORD.findall(sentence.upper()):
+        if word not in found:
+            found.append(word)
+    return found
 
 
 def is_phase(sentence: str) -> bool:
@@ -237,6 +227,29 @@ def feet(sentence: str) -> Optional[int]:
     return int(match.group(1).replace(",", "")) if match else None
 
 
+def pays_for(phases: Sequence[str]) -> Optional[str]:
+    """What the phase sentences of one record say the grant pays for, in one word.
+
+    construction      a phase sentence speaks of construction, paving or placement
+    land acquisition  every phase sentence speaks of acres, land, easements or parcels, none of design
+    design            every phase sentence speaks of design, study or environmental work, none of land
+    other             anything else: "THIS GRANT FUNDS A PORTION OF THE TOTAL PROJECT"
+    None              the record has no phase sentence
+    """
+    if not phases:
+        return None
+    texts = [text.upper() for text in phases]
+    if any(_CONSTRUCTION.search(text) for text in texts):
+        return CONSTRUCTION
+    design = [bool(_DESIGN.search(text)) for text in texts]
+    land = [bool(_LAND.search(text)) for text in texts]
+    if all(land) and not any(design):
+        return LAND
+    if all(design) and not any(land):
+        return DESIGN
+    return OTHER
+
+
 def read_record(description: str) -> Dict[str, object]:
     """Everything the text of one record gives: its sentences, and what the phase sentences say."""
     sentences = []
@@ -245,40 +258,15 @@ def read_record(description: str) -> Dict[str, object]:
         phase = is_phase(text)
         if phase:
             phases.append(text)
-        verbs = sentence_verbs(text)
-        kinds = sentence_kinds(text, verbs)
+        verbs = verb_words(text)
         sentences.append({
             "position": position,
             "text": text,
-            "kinds": kinds,
-            "kind": ", ".join(kinds) or "other",
             "verbs": verbs,
+            "kinds": sentence_kinds(text, verbs),
+            "surfaces": surface_words(text),
             "designators": find_designators(text),
             "feet": feet(text),
             "is_phase": phase,
         })
-    design = [bool(_DESIGN.search(text)) and not _CONSTRUCTION.search(text) for text in phases]
-    return {
-        "sentences": sentences,
-        "phases": phases,
-        # Every phase sentence speaks of design, study or environmental work and none of construction.
-        "design_only": bool(phases) and all(design),
-    }
-
-
-def evidence_for(asset: str, verbs: Sequence[str], sentences: Sequence[Dict[str, object]]) -> List[Dict[str, object]]:
-    """The sentences that name a runway for one work item, each with the basis of the match.
-
-    'item sentence': a sentence about the same kind of asset with the same verb.
-    'grant text':    no such sentence names a runway, but another sentence about runway work
-                     in the same record does. Weaker, and said so wherever it is shown.
-    """
-    kinds = set(item_kinds(asset))
-    if not kinds:
-        return []
-    named = [sentence for sentence in sentences if sentence["designators"] and sentence["kinds"]]
-    own = [sentence for sentence in named if kinds & set(sentence["kinds"]) and set(sentence["verbs"]) & set(verbs)]
-    if own:
-        return [{"position": sentence["position"], "basis": ITEM_SENTENCE} for sentence in own]
-    same_kind = [sentence for sentence in named if kinds & set(sentence["kinds"])]
-    return [{"position": sentence["position"], "basis": GRANT_TEXT} for sentence in (same_kind or named)]
+    return {"sentences": sentences, "phases": phases, "pays_for": pays_for(phases)}

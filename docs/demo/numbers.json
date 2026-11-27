@@ -1,14 +1,14 @@
 {
   "findings": {
-    "findings": 682,
-    "subjects": 628,
+    "findings": 679,
+    "subjects": 626,
     "with_more_than_one": 50
   },
   "headline": {
     "in_grants": 2206,
+    "named_by_the_award_record": 2721,
     "named_by_the_faa_grant_file": 0,
-    "named_by_the_treasury_record": 2721,
-    "share_named_by_the_treasury_record": "88.5%",
+    "share_named_by_the_award_record": "88.5%",
     "work_items_for_runway_work": 3074
   },
   "latest": {
@@ -22,6 +22,8 @@
     "runways": 23215
   },
   "money": {
+    "award_record_names_a_listed_runway": 2629,
+    "award_record_names_a_runway": 2721,
     "block_grant_text_names_the_runway": 55,
     "faa_file_names_the_runway": 0,
     "grants": 2206,
@@ -39,9 +41,7 @@
     "several_by_item_sentence": 1338,
     "several_candidates": 1417,
     "several_still_open": 72,
-    "treasury_record_names_a_listed_runway": 2629,
-    "treasury_record_names_a_runway": 2721,
-    "with_a_treasury_record": 3028,
+    "with_an_award_record": 3028,
     "work_items": 3074
   },
   "money_links": [
@@ -67,14 +67,34 @@
     },
     {
       "basis": "item sentence",
-      "links": 1546,
+      "links": 1542,
       "type": "RULED_OUT"
     }
   ],
+  "parts": {
+    "private_use": {
+      "airports": 15656,
+      "no_grade": 50308,
+      "not_runways": 7599,
+      "readings": 64046,
+      "runways": 17314
+    },
+    "private_use_nodes": 97016,
+    "public_use": {
+      "airports": 5185,
+      "no_grade": 2407,
+      "not_runways": 646,
+      "readings": 29969,
+      "runways": 7609
+    },
+    "working_set_nodes": 81162
+  },
   "poor_paved": {
-    "R1": 7,
+    "R1": 6,
     "R2": 17,
-    "R3": 6,
+    "R2_design_only": 5,
+    "R2_land_only": 1,
+    "R3": 7,
     "R4": 45,
     "R4_main_or_only": 17,
     "R5": 102,
@@ -90,37 +110,43 @@
   "rules": [
     {
       "kind": "verdict",
+      "made": 3245,
+      "name": "sentence-of-the-work-item",
+      "rule": "V1"
+    },
+    {
+      "kind": "verdict",
       "made": 2787,
       "name": "funds-by-item-sentence",
-      "rule": "V1"
+      "rule": "V2"
     },
     {
       "kind": "verdict",
       "made": 70,
       "name": "funds-by-grant-text",
-      "rule": "V2"
+      "rule": "V3"
     },
     {
       "kind": "verdict",
       "made": 49,
       "name": "funds-only-runway",
-      "rule": "V3"
+      "rule": "V4"
     },
     {
       "kind": "verdict",
-      "made": 1546,
+      "made": 1542,
       "name": "ruled-out-by-item-sentence",
-      "rule": "V4"
+      "rule": "V5"
     },
     {
       "kind": "verdict",
       "made": 2028,
       "name": "one-owner-two-spellings",
-      "rule": "V5"
+      "rule": "V6"
     },
     {
       "kind": "finding",
-      "made": 7,
+      "made": 6,
       "name": "money-went-to-another-runway",
       "rule": "R1"
     },
@@ -132,7 +158,7 @@
     },
     {
       "kind": "finding",
-      "made": 6,
+      "made": 7,
       "name": "money-still-unknown",
       "rule": "R3"
     },
@@ -156,13 +182,13 @@
     },
     {
       "kind": "finding",
-      "made": 2,
+      "made": 1,
       "name": "funded-not-yet-better",
       "rule": "R7"
     },
     {
       "kind": "finding",
-      "made": 23,
+      "made": 21,
       "name": "funded-and-improved",
       "rule": "R8"
     },
@@ -192,20 +218,20 @@
     }
   ],
   "slice": {
-    "airports": 560,
-    "findings_derived": 682,
-    "links_after_derive": 28618,
-    "links_loaded": 24120,
-    "nodes_after_derive": 10657,
-    "nodes_loaded": 9845,
+    "airports": 558,
+    "findings_derived": 679,
+    "links_after_derive": 28488,
+    "links_loaded": 23571,
+    "nodes_after_derive": 10619,
+    "nodes_loaded": 9811,
     "same_findings_as_the_store": true
   },
   "store": {
     "file": "runway-ledger.rl",
     "latest_cycle": "2026-11-26",
-    "links": 417325,
-    "megabytes": 15.2,
-    "nodes": 178180,
+    "links": 417294,
+    "megabytes": 16.7,
+    "nodes": 178178,
     "relate_db": "1.3.0"
   }
 }

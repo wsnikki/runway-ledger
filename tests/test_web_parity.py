@@ -8,9 +8,11 @@ tests/web_parity.mjs with the same worker.js the page uses, on a data.json writt
 Compared, row for row:
   every finding rule, run as a plain query on both sides
   the Finding nodes the file holds, against the ones the page engine derives
-  the verdict links of the five verdict rules, inside the airports of the slice
-  every query the page draws a runway with, for each case of the page
-  the rule counts and the list of flagged runways of each rule
+  the verdict links of the six verdict rules, inside the airports of the slice: the links from a
+    work item to its sentence, the money links, the owner links
+  every query the page draws a runway with, for each runway case of the page
+  every query the page draws the path of one owner with, for the owner case (rule R12)
+  the rule counts and, for each rule, the list of runways, airports or owners it flags
   one sentence removed and put back: the links and findings before, without and after
 
 Node is needed. Without it these tests are skipped, and say so.
@@ -58,14 +60,17 @@ def ask(db, cypher: str, params: Optional[Dict[str, object]] = None):
 
 
 def draw(db, data, case) -> Dict[str, object]:
-    """The queries that draw one runway, as tests/web_parity.mjs runs them."""
+    """The queries that draw one case, as tests/web_parity.mjs runs them: a runway, or for rule
+    R12 the path of one owner."""
     queries = data["queries"]
+    if case.get("owner"):
+        return {name: ask(db, queries[name], {"owner": case["owner"]}) for name in data["parity"]["owner"]}
     params = {"airport": case["airport"], "runway": case["runway"]}
     answers = {"grants": ask(db, queries["grants"], params), "owners": ask(db, queries["owners"], params)}
     params["grants"] = [row["grant"] for row in answers["grants"]]
     params["subjects"] = [case["runway"], case["airport"]] + [row["key"] for row in answers["owners"]]
-    for name in data["parity"]["queries"]:
-        if name not in answers and name not in ("flagged", "counts"):
+    for name in data["parity"]["runway"]:
+        if name not in answers:
             answers[name] = ask(db, queries[name], params)
     return answers
 
@@ -77,14 +82,16 @@ def store_answers(db, data) -> Dict[str, object]:
         rules[rule["key"]] = (ask(db, rule["match"] + data["derive"]["read_tail"], {"rule": rule["key"]})
                               if rule["kind"] == "finding" else None)
     counts = ask(db, data["queries"]["counts"])
+    lists = {"counts": counts}
+    for name in data["parity"]["lists"]:
+        lists[name] = {row["rule"]: ask(db, data["queries"][name], {"rule": row["rule"]}) for row in counts}
     return {
         "rules": rules,
         "stored": ask(db, export_web.STORED_FINDINGS),
         "verdicts": {name: ask(db, cypher, {"airports": data["meta"]["airports"]})
                      for name, cypher in data["parity"]["verdicts"].items()},
         "cases": {case["name"]: draw(db, data, case) for case in data["meta"]["cases"]},
-        "lists": {"counts": counts,
-                  "flagged": {row["rule"]: ask(db, data["queries"]["flagged"], {"rule": row["rule"]}) for row in counts}},
+        "lists": lists,
     }
 
 
@@ -105,14 +112,13 @@ def retraction_on_the_python_engine(data, mention: str) -> Dict[str, object]:
         memory.execute(data["queries"]["remove_sentence"], {"mention": mention})
         derive.derive(memory)
         without = look()
+        # Put back what the load wrote: the node and its two links. Rule V1 ties it to its work item.
         nodes = {step["label"]: step["cypher"] for step in data["nodes"]}
         links = {step["type"]: step["cypher"] for step in data["links"]}
         memory.execute(nodes["Mention"], {"rows": [saved["props"]]})
         memory.execute(links["HAS_MENTION"], {"rows": [[saved["record"], saved["props"]["key"], {}]]})
         if saved["names"]:
             memory.execute(links["NAMES"], {"rows": [list(row) for row in saved["names"]]})
-        if saved["items"]:
-            memory.execute(links["EVIDENCED_BY"], {"rows": [list(row) for row in saved["items"]]})
         derive.derive(memory)
         return {"before": before, "without": without, "after": look()}
     finally:
@@ -160,9 +166,10 @@ def parity(store: Path, data_path: Path) -> Dict[str, object]:
             queries += 1
             same("query %s for %s" % (name, case), rows, page["cases"][case][name])
     same("the rule counts", file["lists"]["counts"], page["lists"]["counts"])
-    for key, rows in file["lists"]["flagged"].items():
-        queries += 1
-        same("flagged list of %s" % key, rows, page["lists"]["flagged"][key])
+    for name in data["parity"]["lists"]:
+        for key, rows in file["lists"][name].items():
+            queries += 1
+            same("%s list of %s" % (name, key), rows, page["lists"][name][key])
 
     retraction = page["retraction"]
     if retraction:
@@ -175,10 +182,11 @@ def parity(store: Path, data_path: Path) -> Dict[str, object]:
             differences.append("removing the sentence changed nothing")
 
     verdict_rules = len(file["rules"]) - len(finding_rules)
-    line = ("Parity: %d finding rules (%d findings), %d verdict rules and %d page queries on %d runways give the same "
-            "rows on %s (relate-db %s) and on %s loaded from %s; one sentence removed and put back gives the same links "
-            "and findings on both. %d comparisons, %d different." % (
-                len(finding_rules), len(file["stored"]), verdict_rules, queries, len(file["cases"]),
+    owners = sum(1 for case in data["meta"]["cases"] if case.get("owner"))
+    line = ("Parity: %d finding rules (%d findings), %d verdict rules and %d page queries on %d runways and %d owner "
+            "give the same rows on %s (relate-db %s) and on %s loaded from %s; one sentence removed and put back gives "
+            "the same links and findings on both. %d comparisons, %d different." % (
+                len(finding_rules), len(file["stored"]), verdict_rules, queries, len(file["cases"]) - owners, owners,
                 Path(store).name, data["meta"]["relate_db"], "@relate/relate-wasm %s" % page["engine"],
                 data_path.name, compared, len(differences)))
     return {"differences": differences, "line": line, "page": page, "compared": compared}

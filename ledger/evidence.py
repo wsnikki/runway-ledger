@@ -7,9 +7,9 @@ three keys that are never mixed:
     may_fund   a candidate only. Nothing may be claimed from it.
     ruled_out  the work item's own sentence names another runway of the airport.
 
-Every quoted sentence carries its address: the id of the Mention node, the id of the Treasury
-record, and the web address of that record. The shape is documented in docs/agent/evidence-json.md
-and named by the `format` field. A change of shape changes that name.
+Every quoted sentence carries its address: the id of the Mention node, the id of the award
+record on USAspending.gov, and the web address of that record. The shape is documented in
+docs/agent/evidence-json.md and named by the `format` field. A change of shape changes that name.
 """
 
 from __future__ import annotations
@@ -20,13 +20,14 @@ from typing import Callable, Dict, List
 
 from ledger import graph, why
 
-FORMAT = "runway-ledger/evidence/1"
+FORMAT = "runway-ledger/evidence/2"
 
 STATES = (("FUNDS", "funds"), ("MAY_FUND", "may_fund"), ("RULED_OUT", "ruled_out"))
 
 MAY_CLAIM = {
     "funds": "This work item pays for this runway. Say the basis. 'only runway' is an inference from the register, "
-             "not a statement of the record. A grant is not a finished repair.",
+             "not a statement of the record. Say what the record says the grant pays for (record_pays_for): "
+             "land acquisition and design are not work on the pavement. A grant is not a finished repair.",
     "may_fund": "Nothing. The grant names the airport, and this runway is one of several it has. "
                 "Say: the record does not say which runway.",
     "ruled_out": "This work item did not pay for this runway: its own sentence names another runway. Quote the sentence.",
@@ -52,9 +53,9 @@ def sentence(quote: Dict[str, object], grant: Dict[str, object]) -> Dict[str, ob
 def why_open(has_record: bool, sentences: List[Dict[str, object]], today) -> str:
     """Why a candidate is still only a candidate, in one sentence."""
     if not has_record:
-        return "No Treasury record was found for this grant."
+        return "No award record was found for this grant."
     if not sentences:
-        return "The Treasury record names no runway for this work."
+        return "The award record names no runway for this work."
     strangers = sorted({name for sentence in sentences for name in sentence["names"] + sentence["not_on_register"]
                         if name not in today})
     if strangers:
@@ -79,6 +80,7 @@ def money_entry(item: Dict[str, object], grant: Dict[str, object], rule, today) 
         "record": grant["record"],
         "record_url": grant["record_url"],
         "record_phases": list(grant["phases"]),
+        "record_pays_for": grant["pays_for"],
         "design_only": grant["design_only"],
         "sentences": [sentence(quote, grant) for quote in item["quotes"]],
     }

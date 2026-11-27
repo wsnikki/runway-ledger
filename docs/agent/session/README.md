@@ -10,6 +10,8 @@
 | Its folder | A fresh clone of this repository at commit `89c0cd9`, with a new virtual environment made as the README says, plus `prompt.txt`, `mcp.json` and `run.sh` from this folder. Not `key.md`. |
 | Runs | One. This is the first and only run. |
 
+Everything below is as it was on that commit. Since then a rule was put in front of the others, so the rule the agent calls V1 is V2 today and V4 is V5; the tools now say "award record" where they said "Treasury record"; and two of the JSON shapes gained a key.
+
 ## Files
 
 | File | What |

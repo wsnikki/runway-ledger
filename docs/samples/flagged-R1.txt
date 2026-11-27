@@ -1,17 +1,15 @@
 R1 money-went-to-another-runway. Poor or failed, the airport got runway money, and the record names another runway
-7 findings, showing 7.
+6 findings, showing 6.
   ledger why APV 08/26
-      POOR on 2026-11-26. APV got runway surface money: 1 work item(s) in 1 grant(s). The Treasury record names runway 18/36, not 08/26. This runway is not the main runway.
+      POOR on 2026-11-26. APV got runway surface money: 1 work item(s) in 1 grant(s). The award record names runway 18/36, not 08/26. This runway is not the main runway.
   ledger why FLO 01/19
-      POOR on 2026-11-26. FLO got runway surface money: 3 work item(s) in 3 grant(s). The Treasury record names runway 09/27, not 01/19. This runway is not the main runway.
+      POOR on 2026-11-26. FLO got runway surface money: 3 work item(s) in 3 grant(s). The award record names runway 09/27, not 01/19. This runway is not the main runway.
   ledger why GRN 11/29
-      POOR on 2026-11-26. GRN got runway surface money: 1 work item(s) in 1 grant(s). The Treasury record names runway 04/22, not 11/29. This runway is not the main runway.
-  ledger why LHX 12/30
-      POOR on 2026-11-26. LHX got runway surface money: 2 work item(s) in 2 grant(s). The Treasury record names runway 08/26, not 12/30. This runway is not the main runway.
+      POOR on 2026-11-26. GRN got runway surface money: 1 work item(s) in 1 grant(s). The award record names runway 04/22, not 11/29. This runway is not the main runway.
   ledger why LWT 03/21
-      POOR on 2026-11-26. LWT got runway surface money: 2 work item(s) in 1 grant(s). The Treasury record names runway 13/31, 08/26, not 03/21. This runway is not the main runway. It is paved in part only (ASPH-GRVL).
+      POOR on 2026-11-26. LWT got runway surface money: 2 work item(s) in 1 grant(s). The award record names runway 13/31, 08/26, not 03/21. This runway is not the main runway. It is paved in part only (ASPH-GRVL).
   ledger why OQU 05/23
-      POOR on 2026-11-26. OQU got runway surface money: 4 work item(s) in 4 grant(s). The Treasury record names runway 16/34, not 05/23. This runway is not the main runway.
+      POOR on 2026-11-26. OQU got runway surface money: 4 work item(s) in 4 grant(s). The award record names runway 16/34, not 05/23. This runway is not the main runway.
   ledger why SJT 09/27
-      POOR on 2026-11-26. SJT got runway surface money: 2 work item(s) in 1 grant(s). The Treasury record names runway 18/36, 03/21, not 09/27. This runway is not the main runway.
-Other rules: R2 17  R3 6  R4 45  R5 102  R6 33  R7 2  R8 23  R9 314  R10 93  R11 35  R12 5
+      POOR on 2026-11-26. SJT got runway surface money: 2 work item(s) in 1 grant(s). The award record names runway 18/36, 03/21, not 09/27. This runway is not the main runway.
+Other rules: R2 17  R3 7  R4 45  R5 102  R6 33  R7 1  R8 21  R9 314  R10 93  R11 35  R12 5
