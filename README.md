@@ -18,7 +18,7 @@ An entry for the Relate by Neo4j Hackathon. Author: Sangnan Wu.
 | Criterion | Where to look |
 |---|---|
 | Relate and connected context (30) | [How it uses Relate](#how-it-uses-relate); each capability with its file and line in [docs/relate.md](docs/relate.md); `ledger check` |
-| Functionality and completeness (25) | `ledger why FLO 01/19`; `python -m pytest` (326 pass); [docs/STATUS.md](docs/STATUS.md) |
+| Functionality and completeness (25) | `ledger why FLO 01/19`; `python -m pytest` (337 pass); [docs/STATUS.md](docs/STATUS.md) |
 | Usefulness (20) | [Who it is for](#who-it-is-for), with one case |
 | Documentation and reproducibility (15) | [Try it in 60 seconds](#try-it-in-60-seconds); [Rebuild from the sources](#rebuild-from-the-sources); [sample outputs](docs/samples/) |
 | Creativity (10) | [Remove the sentence, the verdict changes](#remove-the-sentence-the-verdict-changes) |
@@ -123,7 +123,7 @@ R1 to R6 share no runway; 22 of the 232 are left out, closed or military. 682 fi
 
 ## Setup and run
 
-Python 3.9 or newer, on macOS (Apple silicon), Linux or Windows (x64). Tested on macOS 26.5 with Python 3.9.6 and 3.12.13; Linux is not yet tested. No key is needed; [.env.example](.env.example) says so. After the install above:
+Python 3.9 or newer, on macOS, Linux or Windows (x64): the platforms `relate-db` ships for. Tested on macOS 26.5 on Apple silicon, with Python 3.9.6 and 3.12.13; Linux and Windows are not yet tested. No key is needed; [.env.example](.env.example) says so. After the install above:
 
 ```bash
 ledger why FLO 01/19               # add --full, or --format json
@@ -132,7 +132,7 @@ ledger evidence FLO 01/19 --json   # the three link states, for a program
 ledger check                       # read-only; ends "Check passed."
 ledger stats                       # the numbers of the store
 ledger picture FLO 01/19
-python -m pytest                   # 326 pass, about 35 seconds
+python -m pytest                   # 337 pass, about 40 seconds
 ```
 
 ### The live page

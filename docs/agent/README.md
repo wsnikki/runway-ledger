@@ -75,9 +75,11 @@ on a writable copy.
 
 ## What was tested, and what was not
 
-- 25 tests on an invented world: the JSON shapes, each tool, the MCP messages, a host that
-  starts `ledger mcp` as a process, and the store file's checksum before and after.
-- The three Cypher queries of `AGENTS.md` are run on the real store by a test.
+- 27 tests in `tests/test_agent.py`. Most build an invented world: the JSON shapes, each tool,
+  the MCP messages, a host that starts `ledger mcp` as a process, and the store file's checksum
+  before and after.
+- The three Cypher queries of `AGENTS.md` are run on the real store by one of them. Two more
+  hold the published session to its notes.
 - One agent session with Claude Code and `claude-haiku-5-5`: five questions, five right. See `session/`.
 - Not tested: any other agent harness, any other model, the stock Relate server with a
   model-driven agent, and more than one run.

@@ -6,15 +6,15 @@ Dated **27 November 2026**. Every number here was printed by a command on that d
 
 | Part | How it was checked |
 |---|---|
-| `ledger build` | Downloads four FAA airport cycles and three grant years, reads the Treasury records from the committed copy, derives every verdict and finding, writes `runway-ledger.rl`. It is the only command that writes. |
+| `ledger build` | Downloads four FAA airport cycles and three grant years, reads the Treasury records from the committed copy, derives every verdict and finding, writes `runway-ledger.rl`. 51 seconds in a fresh clone, with the downloads; the counts and the findings came out the same. With `--refresh-awards` it fetched every Treasury record again in 164 seconds, and none had changed. It is the only command that writes. |
 | `ledger check` | Runs each of the twelve finding rules again and compares with the store, checks six conditions on the verdicts and their evidence, reports on the graph type. About 7 seconds. It ends with "Check passed." |
 | `ledger why`, `flagged`, `evidence`, `stats`, `picture` | All read-only. `why`, `flagged`, `stats` and `check` take `--format json`. Four sample outputs are in [samples/](samples/), and a test compares them with what the commands print. |
 | The live page, `docs/demo/` | Relate's browser build loads the slice, derives, removes a sentence and puts it back. Tested headless in the Chromium, WebKit and Firefox builds of Playwright, with no console error or warning. The page was ready in 1.8 seconds in Chromium and in WebKit, and in 11.3 seconds in Firefox. |
 | Parity of the page and the file | "Parity: 12 finding rules (682 findings), 5 verdict rules and 57 page queries on 5 runways give the same rows on runway-ledger.rl (relate-db 1.3.0) and on @relate/relate-wasm 1.3.0 loaded from data.json; one sentence removed and put back gives the same links and findings on both. 76 comparisons, 0 different." Printed by `python -m tests.test_web_parity`, which needs Node. |
 | `ledger mcp` | Three read-only tools over MCP. Tested with a scripted client and a host that starts it as a process. One session with a model-driven agent is published in [agent/session/](agent/session/): one run, five questions, five right. |
 | The Relate tool's MCP server | `ledger agent-check` with the Relate tool 1.3.0: the read answered 375, the write was refused. Scripted client only. |
-| Tests | 326 pass and 3 are skipped, in about 35 seconds: `python -m pytest`. The 3 need Playwright, which is not a dependency; with it they pass. |
-| A fresh clone | A clone into a temporary folder, a new virtual environment, every command of the README as written, with Python 3.9.6 and with Python 3.12.13. `git status` stayed clean after every command except `ledger build`. |
+| Tests | 337 pass and 3 are skipped, in about 40 seconds: `python -m pytest`. The 3 need Playwright, which is not a dependency; with it they pass. |
+| A fresh clone | A clone into a temporary folder, a new virtual environment, every command of the README as written, once with Python 3.9.6 and once with Python 3.12.13. `git status` stayed clean after every command. `ledger build` is the exception: it writes the store, and `ledger export-web` after it writes the page's data again. |
 
 ## The numbers
 

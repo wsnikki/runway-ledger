@@ -66,7 +66,7 @@ The ontology lives in the same graph as the data. Each `Class` node holds a defi
 - A quantified path with an upper bound, for the reading history of a runway as one walk. [ledger/why.py:63](../ledger/why.py)
 - `SHORTEST 2 GROUPS`, which separates the ownership path from the money path of a runway in one statement, and `ALL SHORTEST` for the certain money paths. Neither can pass through a candidate. [ledger/why.py:121](../ledger/why.py), [ledger/why.py:127](../ledger/why.py)
 - Cypher stored in the graph and run from it: `MERGE` with `ON CREATE`, `FOREACH`, `EXISTS` and `CALL` subqueries, pattern comprehensions, `reduce`, date and duration arithmetic. [ontology/rules.yaml:116](../ontology/rules.yaml), [ontology/rules.yaml:265](../ontology/rules.yaml), [ontology/rules.yaml:346](../ontology/rules.yaml), [ontology/rules.yaml:450](../ontology/rules.yaml)
-- Batch loads with `UNWIND`, a checkpoint after each batch, and 1 MiB snapshot shards (`RELATE_SHARD_TARGET_BYTES`), which keep the file at 15 MB where the defaults gave 29 MB. [ledger/graph.py:74](../ledger/graph.py), [ledger/graph.py:52](../ledger/graph.py)
+- Batch loads with `UNWIND`, a checkpoint after each batch, and 1 MiB snapshot shards (`RELATE_SHARD_TARGET_BYTES`), which keep the file at 15 MB where the default shard size gave 28 MB. [ledger/graph.py:74](../ledger/graph.py), [ledger/graph.py:52](../ledger/graph.py)
 - Paths returned as values. `ledger why --full` prints them as plain lines. [ledger/why.py:174](../ledger/why.py)
 - Memory mode in Python: `ledger export-web` loads the page's slice into a memory engine, derives, and compares every finding with the file before it writes anything. [ledger/export_web.py:447](../ledger/export_web.py)
 - The browser build, `@relate/relate-wasm` 1.3.0, in a worker, in memory. It loads the slice, runs the 17 rules, and derives again when a sentence is removed. [docs/demo/worker.js:92](demo/worker.js)
@@ -91,7 +91,7 @@ Do:
 - A graph type keeps one pair of ends per link type: a second pair for the same type is refused ("duplicate identifying label"). A link type can be declared with one end open, which is how `ABOUT`, `BECAUSE_OF` and `FROM_FILE` are enforced at one end.
 - `ALTER CURRENT GRAPH TYPE ADD` keeps the uniqueness constraints. The graph type is applied before the load, so the load itself is checked.
 - The graph type checks the two ends of a link, not its evidence. On a writable copy a `FUNDS` link with no sentence is accepted; `ledger check` reports it and the next derivation removes it. The store that ships is opened read-only. See [agent/README.md](agent/README.md).
-- A `.rl` file never shrinks. Its size is set by the largest write batch and by the snapshot shard size (`RELATE_SHARD_TARGET_BYTES`, default 256 MiB). The same graph written with the defaults is 28.6 MB; a copy made with `relate clone` is 14.2 MB.
+- A `.rl` file never shrinks. Its size is set by the largest write batch and by the snapshot shard size (`RELATE_SHARD_TARGET_BYTES`, default 256 MiB). The same graph written with the default shard size is 28.3 MB; a copy made with `relate clone` is 14.2 MB.
 - One writer shuts out every reader ("storage locked"), and a read-only MCP server shuts out a writer. The commands say so in plain words.
 - Full-text search rejects quotes, brackets and the like, so typed text is cleaned first.
 - The browser build cannot open a `.rl` file. The page loads rows exported from the file.
