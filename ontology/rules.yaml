@@ -1,0 +1,131 @@
+# Runway Ledger: the rules. Each rule is a Cypher pattern that lists the things breaking it.
+#
+# A rule ends by naming four values:
+#   subject   the node the finding is about
+#   evidence  the list of nodes the finding rests on
+#   at        the data cycle the finding refers to
+#   detail    one plain sentence
+# `ledger check` adds the same closing lines to every rule (see ledger/check.py). They write one
+# Finding node per breach, linked BREAKS -> Rule, ABOUT -> subject, BECAUSE_OF -> each piece of
+# evidence. The full text of each rule is stored on its Rule node in the graph.
+#
+# A finding is a reason to look, not a verdict. Condition grades are "last reported" values.
+# Rules run in the order written here. R6 reads the findings of R1.
+
+rules:
+  - id: R1
+    name: poor-no-surface-work
+    about: Runway
+    title: Poor or failed, and no runway surface work in the grants loaded
+    says: >-
+      A paved runway at a public-use airport is last reported POOR or FAILED, and no grant in
+      the fiscal years loaded funds runway surface work at its airport.
+    cypher: |
+      MATCH (c:DataCycle {latest: true})<-[:IN_CYCLE]-(d:ConditionReading)
+            <-[:HAS_READING]-(w:Runway {kind: 'runway', paved: true})
+      WHERE d.grade IN ['POOR', 'FAILED']
+      MATCH (a:Airport {public_use: true})-[:HAS_RUNWAY]->(w)
+      WHERE NOT EXISTS {
+        (a)<-[:FOR_AIRPORT]-(:Grant)-[:HAS_ITEM]->(:WorkItem)-[:ON_ASSET]->(:AssetType {runway_surface: true})
+      }
+      OPTIONAL MATCH (a)<-[:FOR_AIRPORT]-(g:Grant)
+      WITH w, d, a, c, collect(g) AS grants
+      WITH w AS subject, [d] + grants AS evidence, c.key AS at,
+           d.grade + ' on ' + c.key + '. No runway surface work for ' + a.arpt_id + ' in the grants of ' +
+           $years + '. Other grants for this airport: ' + toString(size(grants)) + '.' AS detail
+
+  - id: R2
+    name: poor-maybe-funded
+    about: Runway
+    title: Poor or failed, and the money only may have reached it
+    says: >-
+      A paved runway at a public-use airport is last reported POOR or FAILED. Runway surface work
+      was funded at its airport, but the airport has several runways and the grant names none,
+      so the link is MAY_FUND and not FUNDS.
+    cypher: |
+      MATCH (c:DataCycle {latest: true})<-[:IN_CYCLE]-(d:ConditionReading)
+            <-[:HAS_READING]-(w:Runway {kind: 'runway', paved: true})
+      WHERE d.grade IN ['POOR', 'FAILED']
+      MATCH (:Airport {public_use: true})-[:HAS_RUNWAY]->(w)
+      MATCH (g:Grant)-[:HAS_ITEM]->(i:WorkItem)-[m:MAY_FUND]->(w)
+      WHERE EXISTS { (i)-[:ON_ASSET]->(:AssetType {runway_surface: true}) }
+      WITH w, d, c, collect(DISTINCT i) AS items, collect(DISTINCT g) AS grants, max(m.candidates) AS candidates
+      WITH w AS subject, [d] + items + grants AS evidence, c.key AS at,
+           d.grade + ' on ' + c.key + '. ' + toString(size(items)) + ' runway surface work item(s) in ' +
+           toString(size(grants)) + ' grant(s) may have paid for this runway or for another one: the airport has ' +
+           toString(candidates) + ' runways and the grant names none.' AS detail
+
+  - id: R3
+    name: funded-still-poor
+    about: Runway
+    title: Funded for certain more than a year ago, still poor or failed
+    says: >-
+      A runway is the only runway of its airport, so runway surface work there FUNDS it for
+      certain. The grant was awarded at least one year before the latest data cycle, and the
+      runway is still last reported POOR or FAILED.
+    cypher: |
+      MATCH (c:DataCycle {latest: true})<-[:IN_CYCLE]-(d:ConditionReading)
+            <-[:HAS_READING]-(w:Runway {kind: 'runway'})
+      WHERE d.grade IN ['POOR', 'FAILED']
+      MATCH (g:Grant)-[:HAS_ITEM]->(i:WorkItem)-[:FUNDS]->(w)
+      WHERE EXISTS { (i)-[:ON_ASSET]->(:AssetType {runway_surface: true}) }
+        AND g.award_date <= c.effective - duration('P1Y')
+      WITH w, d, c, collect(DISTINCT i) AS items, collect(DISTINCT g) AS grants, min(g.award_date) AS first_award
+      WITH w AS subject, [d] + items + grants AS evidence, c.key AS at,
+           d.grade + ' on ' + c.key + ', although ' + toString(size(items)) +
+           ' runway surface work item(s) were funded for this runway, the first on ' +
+           toString(first_award) + '. The work may be unfinished, or the grade may not be updated yet.' AS detail
+
+  - id: R4
+    name: grade-fell
+    about: Runway
+    title: The reported grade fell between two cycles
+    says: >-
+      A runway at a public-use airport has a lower reported grade in one data cycle than in the
+      cycle loaded before it.
+    cypher: |
+      MATCH (:Airport {public_use: true})-[:HAS_RUNWAY]->(w:Runway {kind: 'runway'})
+            -[:HAS_READING]->(before:ConditionReading)-[:NEXT]->(after:ConditionReading)
+      WHERE after.grade_rank < before.grade_rank
+      WITH w AS subject, [before, after] AS evidence, after.cycle AS at,
+           'Fell from ' + before.grade + ' (' + before.cycle + ') to ' + after.grade +
+           ' (' + after.cycle + ').' AS detail
+
+  - id: R5
+    name: runway-vanished
+    about: Runway
+    title: Listed in one cycle, gone in the next, airport still listed
+    says: >-
+      A runway at a public-use airport is listed in one data cycle and missing from the next
+      cycle loaded, while its airport is still listed. It may be closed, or renumbered.
+    cypher: |
+      MATCH (a:Airport {public_use: true})-[:HAS_RUNWAY]->(w:Runway {kind: 'runway'})
+            -[:HAS_READING]->(d:ConditionReading)-[:IN_CYCLE]->(:DataCycle)-[:NEXT]->(c:DataCycle)
+      WHERE NOT EXISTS { (w)-[:HAS_READING]->(:ConditionReading)-[:IN_CYCLE]->(c) }
+        AND a.first_cycle <= c.key AND a.last_cycle >= c.key
+      OPTIONAL MATCH (a)-[:HAS_RUNWAY]->(twin:Runway {kind: 'runway'})
+      WHERE twin.first_cycle = c.key AND twin.length_ft = w.length_ft
+      WITH w, d, c, collect(twin) AS twins
+      WITH w AS subject, [d] + twins AS evidence, c.key AS at,
+           'Listed on ' + d.cycle + ', not listed on ' + c.key + ', airport still listed.' +
+           CASE WHEN size(twins) > 0
+                THEN ' A runway of the same length first appears on ' + c.key + ' as ' + twins[0].rwy_id +
+                     ': it may have been renumbered.'
+                ELSE '' END AS detail
+
+  - id: R6
+    name: owner-two-or-more
+    about: Sponsor
+    title: One owner, two or more runways that break R1
+    says: >-
+      One owner of record owns two or more runways that break rule R1: last reported POOR or
+      FAILED, with no runway surface work in the grants loaded.
+    cypher: |
+      MATCH (s:Sponsor)-[:OWNS]->(:Airport)-[:HAS_RUNWAY]->(w:Runway)
+            <-[:ABOUT]-(f:Finding)-[:BREAKS]->(:Rule {key: 'R1'})
+      WITH s, collect(DISTINCT f) AS findings, collect(DISTINCT w.name) AS names
+      WHERE size(names) >= 2
+      MATCH (c:DataCycle {latest: true})
+      WITH s AS subject, findings AS evidence, c.key AS at,
+           toString(size(names)) + ' runways of this owner break R1: ' +
+           reduce(text = '', n IN names | text + CASE WHEN text = '' THEN '' ELSE ', ' END + n) + '.' AS detail

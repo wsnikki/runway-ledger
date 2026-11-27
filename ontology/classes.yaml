@@ -1,0 +1,107 @@
+# Runway Ledger: the classes of the small ontology, and the links allowed between them.
+#
+# AUTHOR'S PART. The `definition` of each class is written by Sangnan Wu, by hand, in her own
+# words: one line per class. Nothing fills these lines in for her. Until a line is written,
+# `ledger check` lists that class as "no definition yet".
+#
+# Everything else in this file is machinery: the graph label, how the key is made, and where
+# the data comes from. `ledger build` and `ledger check` copy this file into the graph as
+# Class nodes and CAN_LINK links, so the ontology lives in the same store as the data.
+
+classes:
+  - label: Sponsor
+    name: Sponsor
+    key: owner or sponsor name in capitals, then '|', then the state code
+    source: FAA NASR APT_CON.csv (TITLE = OWNER) and the Sponsor column of the FAA AIP grant files
+    definition: ""
+
+  - label: Airport
+    name: Airport
+    key: SITE_NO, then '*', then SITE_TYPE_CODE (SITE_NO alone is not unique)
+    source: FAA NASR APT_BASE.csv
+    definition: ""
+
+  - label: State
+    name: State
+    key: the two-letter STATE_CODE
+    source: FAA NASR APT_BASE.csv
+    definition: ""
+
+  - label: Runway
+    name: Runway
+    key: the airport key, then '|', then RWY_ID
+    source: FAA NASR APT_RWY.csv
+    definition: ""
+
+  - label: ConditionReading
+    name: Condition Reading
+    key: the runway key, then '@', then the data cycle
+    source: the COND column of FAA NASR APT_RWY.csv, one reading per runway per data cycle
+    definition: ""
+
+  - label: DataCycle
+    name: Data Cycle
+    key: the effective date of the FAA 28-day cycle
+    source: the EFF_DATE column of FAA NASR APT_BASE.csv
+    definition: ""
+
+  - label: Grant
+    name: Grant
+    key: the Grant Number
+    source: FAA AIP grant histories, one Excel file per fiscal year
+    definition: ""
+
+  - label: WorkItem
+    name: Work Item
+    key: the grant number, then '#', then the position of the item in the Project Summary
+    source: the Project Summary column of the FAA AIP grant files, split on commas
+    definition: ""
+
+  - label: WorkType
+    name: Work Type
+    key: the verb, for example Rehabilitate
+    source: the leading verb or verbs of each work item
+    definition: ""
+
+  - label: AssetType
+    name: Asset Type
+    key: the asset named in the work item, for example Runway Lighting
+    source: the words after the verb or verbs of each work item
+    definition: ""
+
+  - label: Rule
+    name: Rule
+    key: the rule number, for example R1
+    source: ontology/rules.yaml
+    definition: ""
+
+  - label: Finding
+    name: Finding
+    key: the rule number, then ':', then the key of the thing it is about, then '@', then the data cycle
+    source: written by `ledger check` each time a rule is broken
+    definition: ""
+
+# The links the data may hold. `ledger check` reports any link in the store that is not listed here.
+links:
+  - {from: Sponsor, type: OWNS, to: Airport}
+  - {from: Sponsor, type: RECEIVED, to: Grant}
+  - {from: Airport, type: IN_STATE, to: State}
+  - {from: Airport, type: HAS_RUNWAY, to: Runway}
+  - {from: Runway, type: HAS_READING, to: ConditionReading}
+  - {from: ConditionReading, type: IN_CYCLE, to: DataCycle}
+  - {from: ConditionReading, type: NEXT, to: ConditionReading}
+  - {from: DataCycle, type: NEXT, to: DataCycle}
+  - {from: Grant, type: FOR_AIRPORT, to: Airport}
+  - {from: Grant, type: HAS_ITEM, to: WorkItem}
+  - {from: WorkItem, type: OF_TYPE, to: WorkType}
+  - {from: WorkItem, type: ON_ASSET, to: AssetType}
+  - {from: WorkItem, type: FUNDS, to: Runway}
+  - {from: WorkItem, type: MAY_FUND, to: Runway}
+  - {from: Finding, type: BREAKS, to: Rule}
+  - {from: Finding, type: ABOUT, to: Runway}
+  - {from: Finding, type: ABOUT, to: Sponsor}
+  - {from: Finding, type: BECAUSE_OF, to: ConditionReading}
+  - {from: Finding, type: BECAUSE_OF, to: Grant}
+  - {from: Finding, type: BECAUSE_OF, to: WorkItem}
+  - {from: Finding, type: BECAUSE_OF, to: Runway}
+  - {from: Finding, type: BECAUSE_OF, to: Finding}
