@@ -13,7 +13,8 @@ Dated **27 November 2026**. Every number here was printed by a command on that d
 | The live page, `docs/demo/` | Relate's browser build loads the slice, derives, removes a sentence and puts it back, and draws the path of one owner. Tested headless in the Chromium, WebKit and Firefox builds of Playwright at 1280 by 720, with no console error or warning; in Chromium and WebKit also at 1366 by 768 and 390 by 844, where the quoted sentence and its button are on the first screen and nothing scrolls sideways. Ready in 2.4 seconds in Chromium, 2.1 in WebKit, 12.0 in Firefox. |
 | Parity of the page and the file | "Parity: 12 finding rules (679 findings), 6 verdict rules and 85 page queries on 5 runways and 1 owner give the same rows on runway-ledger.rl (relate-db 1.3.0) and on @relate/relate-wasm 1.3.0 loaded from data.json; one sentence removed and put back gives the same links and findings on both. 105 comparisons, 0 different." Printed by `python -m tests.test_web_parity`, which needs Node. |
 | `ledger mcp` | Three read-only tools over MCP. Tested with a scripted client and a host that starts it as a process. One session with a model-driven agent, made before the rules were renumbered, is in [agent/session/](agent/session/): one run, five questions, five right. |
-| Tests | 386 pass and 13 are skipped: `python -m pytest`. The 13 need Playwright, which is not a dependency; with it they pass. |
+| Agent measure | [agent/measure/](agent/measure/), 28 Nov: Claude Code with `claude-haiku-5-5`, seven questions, key from the raw files committed first. Three runs with only the raw files: 20 of 21 right, 1 unsupported claim, 96 tool calls, 226 seconds. Three runs with only `ledger mcp`: 21 of 21 right, 2 unsupported claims, 31 tool calls, 76 seconds. Too small a gap to claim better accuracy; the clear gain is calls, time and tokens. |
+| Tests | 388 pass and 13 are skipped: `python -m pytest`. The 13 need Playwright, which is not a dependency; with it they pass. |
 
 ## The numbers
 
@@ -50,7 +51,7 @@ The live page holds a slice: 558 airports, 9,811 nodes and 23,571 links loaded, 
 
 - Linux and Windows. Only macOS on Apple silicon was used. The workflow in `.github/workflows/tests.yml` has not run yet.
 - The live page in a retail Safari, Firefox, Chrome or Edge, on a real phone, or served from GitHub Pages. Why Firefox takes five times as long to load and derive was not found out.
-- An agent with the graph against an agent with only the raw files. That measure was planned and is not done. The one published session is a single run from before the last changes to the rules.
+- The agent measure with any other model or harness, or with more than three runs per arm. The questions were chosen by the author.
 - `ledger build` with the downloads, `--refresh-awards`, and `ledger agent-check`, after the changes of this day.
 - A newer `relate-db` than 1.3.0. The pin stays.
 - No full audit of the 2,857 `FUNDS` links by text was done.

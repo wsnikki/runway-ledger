@@ -6,6 +6,7 @@ Start with `AGENTS.md` at the top of the repository. This folder holds the rest.
 |---|---|
 | `evidence-json.md` | The three JSON shapes, key by key. |
 | `session/` | One real agent session: the prompt, the key, the command, the transcript as printed (less one line on account usage). |
+| `measure/` | The measure: seven questions, three runs with only the raw files, three with only this repository's tools. Key, prompts, command, transcripts, results. |
 
 ## What the graph gives an agent
 
@@ -17,9 +18,10 @@ Three things, and no more is claimed:
 3. **A certain link needs its sentence.** See "A certain link with no sentence" below for
    exactly what is and is not enforced.
 
-No test of "an agent with the graph against an agent without it" is published. A pilot gave
-the raw files to a strong coding agent, and it answered the trap questions correctly from the
-files alone. So the graph is not claimed to make an agent more accurate.
+One small measure is published in `measure/`: the same small model, seven questions, three runs
+with only the raw files and three with only these tools. Raw files: 20 of 21 right; tools: 21 of
+21. That gap is too small to claim the graph makes an agent more accurate. With the tools it took
+a third of the tool calls and of the time, and read about a fourteenth of the input.
 
 ## Route 1: three task-named tools (`ledger mcp`)
 
@@ -75,11 +77,12 @@ on a writable copy.
 
 ## What was tested, and what was not
 
-- 27 tests in `tests/test_agent.py`. Most build an invented world: the JSON shapes, each tool,
+- 29 tests in `tests/test_agent.py`. Most build an invented world: the JSON shapes, each tool,
   the MCP messages, a host that starts `ledger mcp` as a process, and the store file's checksum
   before and after.
 - The three Cypher queries of `AGENTS.md` are run on the real store by one of them. Two more
-  hold the published session to its notes.
+  hold the published session to its notes, and two hold the measure's transcripts to its table.
 - One agent session with Claude Code and `claude-haiku-5-5`: five questions, five right. See `session/`.
-- Not tested: any other agent harness, any other model, the stock Relate server with a
-  model-driven agent, and more than one run.
+- The measure in `measure/`: six sessions, same harness and model, raw files against tools.
+- Not tested: any other agent harness, any other model, and the stock Relate server with a
+  model-driven agent.

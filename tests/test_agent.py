@@ -364,3 +364,37 @@ def test_the_session_files_hold_no_home_folder_and_no_token():
         assert "/Users/" not in text and "/home/" not in text, path.name
         assert "sk-ant" not in text, path.name
     assert json.loads((SESSION / "mcp.json").read_text())["mcpServers"]["runway-ledger"]["args"] == ["mcp"]
+
+
+# --- the agent measure: raw files against tools ------------------------------------------------------
+
+MEASURE = ROOT / "docs" / "agent" / "measure"
+
+
+def test_the_measure_transcripts_hold_no_usage_line_no_home_folder_and_no_token():
+    runs = sorted(path.name for path in (MEASURE / "transcripts").iterdir())
+    assert runs == ["a1.jsonl", "a2.jsonl", "a3.jsonl", "b1.jsonl", "b2.jsonl", "b3.jsonl"]
+    for path in list((MEASURE / "transcripts").iterdir()) + [p for p in MEASURE.iterdir() if p.is_file()]:
+        text = path.read_text(encoding="utf-8")
+        assert "/Users/" not in text and "/home/" not in text and "sk-ant" not in text, path.name
+        assert "utilization" not in text and "rate_limit_event" not in text or path.name == "README.md", path.name
+    assert "was removed, and nothing else" in (MEASURE / "README.md").read_text(encoding="utf-8")
+
+
+def test_the_measure_results_are_what_the_transcripts_say():
+    notes = (MEASURE / "README.md").read_text(encoding="utf-8")
+    for path in sorted((MEASURE / "transcripts").iterdir()):
+        lines = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        start = [line for line in lines if line.get("type") == "system" and line.get("subtype") == "init"][0]
+        assert start["model"] == "claude-haiku-5-5"
+        mcp = [t for t in start["tools"] if t.startswith("mcp__")]
+        assert bool(mcp) == path.name.startswith("b"), path.name
+        calls = [part for line in lines if line.get("type") == "assistant"
+                 for part in line["message"]["content"] if part["type"] == "tool_use"]
+        end = [line for line in lines if line.get("type") == "result"][0]
+        row = "| %s | " % path.stem.upper()
+        assert row in notes, path.name
+        cells = [c.strip() for c in notes.split(row)[1].split("\n")[0].split("|")]
+        assert int(cells[2]) == len(calls), path.name
+        assert int(cells[3]) == round(end["duration_ms"] / 1000), path.name
+        assert int(cells[6].replace(",", "")) == end["usage"]["output_tokens"], path.name
