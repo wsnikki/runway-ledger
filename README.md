@@ -43,7 +43,7 @@ The first line is the verdict ([the whole output](docs/samples/why-FLO-01-19.txt
 FLO 01/19: POOR on 2026-11-26. FLO got runway surface money: 3 work item(s) in 3 grant(s). The award record names runway 09/27, not 01/19. This runway is not the main runway.
 ```
 
-With the Relate tool:
+With the [Relate tool](https://relatedb.ai/docs/get-started/install/), installed apart:
 
 ```bash
 relate --read-only --database runway-ledger.rl -c "MATCH (w:Runway {name: 'FLO 01/19'})<-[:RULED_OUT]-(i:WorkItem)-[:EVIDENCED_BY]->(m:Mention) RETURN i.key AS work_item, m.quote AS sentence"
