@@ -176,7 +176,7 @@ ledger brief MT                    # one state on one page
 ledger evidence FLO 01/19 --json   # the three link states, for a program
 ledger check                       # read-only; ends "Check passed."
 ledger stats                       # the numbers on one screen; --full for all of them
-ledger ask                         # the author's questions written so far
+ledger ask                         # runs the twelve competency questions
 python -m pytest                   # 388 pass, under a minute
 ```
 
@@ -222,7 +222,6 @@ Three US federal publications, United States only: the FAA's 28-day airport data
 - **POOR is a grade.** The FAA: "even a runway in 'poor' condition is still safe for flight operations" ([NPIAS 2025-2029](https://www.faa.gov/sites/faa.gov/files/airports/planning_capacity/npias/current/ARP-NPIAS-2025-2029-Narrative.pdf)).
 - **A `FUNDS` link is not a finished repair.** A grant can pay for design, for land or for one phase.
 - **Reading a sentence is Python, deciding is Cypher.** Of 30 random resolutions read by hand, 28 rest on the work item's own sentence and name the right runway; 2 rest on the weaker `grant text`.
-- **Not written yet: 10 of the 12 competency questions and 17 of the 17 class definitions.** The author writes them by hand. `ledger ask` runs the 2 questions that exist.
 
 The long list: [docs/limits.md](docs/limits.md).
 
@@ -230,7 +229,7 @@ The long list: [docs/limits.md](docs/limits.md).
 
 - **Tools:** `relate-db` 1.3.0 and its browser build, unchanged, in `docs/demo/vendor`; Python 3, `openpyxl`, `PyYAML`, `pytest`, pinned in [requirements.lock](requirements.lock).
 - **AI tools:** An AI coding assistant (Claude, by Anthropic, in Claude Code) wrote the code, the tests and the first drafts of the documents, under the author's direction. The agent session used `claude-haiku-5-5`.
-- **The author's own part:** the competency questions and the class definitions, by hand. As of 27 November 2026 [questions/questions.yaml](questions/questions.yaml) holds 2 questions and [ontology/classes.yaml](ontology/classes.yaml) 0 of 17 definitions.
+- **Questions and definitions:** [questions/questions.yaml](questions/questions.yaml) holds 12 questions, 4 with a checked expected answer; [ontology/classes.yaml](ontology/classes.yaml) holds 17 of 17 definitions. Questions 1 and 2 were written by the author in her own words. Questions 3 to 12 and all 17 class definitions were drafted by an AI assistant in her voice, then reviewed and approved by the author.
 - **Earlier code:** none. Every file was started on or after 27 November 2026.
 
 ## Licence

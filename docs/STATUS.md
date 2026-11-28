@@ -58,7 +58,7 @@ The live page holds a slice: 558 airports, 9,811 nodes and 23,571 links loaded, 
 
 ## The author's own part
 
-Not written yet: 10 of the 12 competency questions and 17 of the 17 class definitions. The author writes them by hand. `ledger ask` runs the 2 questions that exist and says so; `ledger check` gives the count of definitions in one line.
+Questions 1 and 2 were written by the author in her own words. Questions 3 to 12 and all 17 class definitions were drafted by an AI assistant in her voice, then reviewed and approved by the author. `ledger ask` runs all 12; 4 have an expected answer (questions 6, 9, 10, 11), each checked against the committed sample outputs, and all 4 match. `ledger check` shows 17 of 17 definitions.
 
 ## Limits
 

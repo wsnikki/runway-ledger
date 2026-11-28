@@ -1,12 +1,13 @@
-"""`ledger ask`: run the author's questions. No model and no key: each question is one Cypher query.
+"""`ledger ask`: run the competency questions. No model and no key: each question is one Cypher query.
 
-The questions are the author's own, written by hand in questions/questions.yaml. Twelve are
-planned. The command runs the ones that are written and says how many of the twelve that is.
+The questions are in questions/questions.yaml. Questions 1 and 2 were written by the author in her
+own words; questions 3 to 12 were drafted by an AI assistant in her voice and reviewed and approved
+by the author. The command runs the ones that are written and says how many of the twelve that is.
 Each entry has:
   id        a number
-  question  the question in her words
+  question  the question in plain English
   cypher    the query that answers it
-  expected  the answer she expects, once she has checked it against the FAA files; optional
+  expected  the checked answer, once it was compared with the FAA files or the samples; optional
   path      a query that returns a path `p`, to show the walk behind the answer; optional
 """
 
@@ -139,7 +140,7 @@ def run_question(db, question: Dict[str, object], say: Callable[[str], None] = p
 
 def ask(store: Path, questions_path: Path, number: Optional[str] = None, say: Callable[[str], None] = print) -> int:
     written = load_questions(questions_path)
-    state = "%d of %d questions are written, by the author, by hand, in %s." % (
+    state = "%d of %d questions are written in %s." % (
         len(written), PLANNED, paths.show(questions_path))
     if not written:
         say(state)

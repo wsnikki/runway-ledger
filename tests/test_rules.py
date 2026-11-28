@@ -414,7 +414,7 @@ def test_check_reports_classes_without_a_definition(store):
         assert name in report["missing_definitions"]
     # On screen it is one line with the count, not a list of what is missing.
     text = "\n".join(lines)
-    assert "class definitions written by the author, by hand: 2 of 17" in text
+    assert "class definitions written: 2 of 17" in text
     assert "no definition yet" not in text and "Source File" not in text
 
 

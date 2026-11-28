@@ -219,18 +219,21 @@ def test_the_readme_stays_short():
 
 
 def test_the_documents_state_the_real_state_of_the_authors_own_part():
-    """The questions and the class definitions are the author's. The documents must say how many
-    exist today, not how many are planned. When she writes one, this test asks for the new number."""
+    """The documents say how many questions and definitions exist today, and who wrote them:
+    questions 1 and 2 by the author in her own words; questions 3 to 12 and all 17 definitions
+    drafted by an AI assistant in her voice and reviewed and approved by the author."""
     text = read(README)
     questions = yaml.safe_load(read(paths.QUESTIONS)).get("questions") or []
     classes = yaml.safe_load(read(paths.CLASSES))["classes"]
     written = [entry for entry in classes if str(entry.get("definition") or "").strip()]
     assert "holds %d questions" % len(questions) in text
     assert "%d of %d definitions" % (len(written), len(classes)) in text
-    not_yet = "Not written yet: %d of the 12 competency questions and %d of the %d class definitions." % (
-        12 - len(questions), len(classes) - len(written), len(classes))
+    who = ("Questions 1 and 2 were written by the author in her own words. Questions 3 to 12 and all 17 "
+           "class definitions were drafted by an AI assistant in her voice, then reviewed and approved by the author.")
     for page in (README, ROOT / "docs" / "limits.md", ROOT / "docs" / "STATUS.md"):
-        assert not_yet in read(page), "%s should say: %s" % (page.name, not_yet)
+        page_text = read(page)
+        assert who in page_text, "%s should say: %s" % (page.name, who)
+        assert "writes them by hand" not in page_text and "Not written yet" not in page_text
     # docs/relate.md does not say every Class node holds a definition: it says how many do.
     relate_page = read(RELATE)
     assert "Each `Class` node holds a definition" not in relate_page

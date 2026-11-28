@@ -76,7 +76,7 @@ One function deletes all of these and derives them again on any open connection 
 
 So a verdict stays tied to its evidence. Delete one quoted sentence, derive again, and the runway it ruled out is a candidate again ([tests/test_rules.py:91](../tests/test_rules.py)).
 
-The ontology lives in the same graph as the data. Each class is a `Class` node; it holds the author's definition once she has written it, and today none of the 17 is written. The links the data may hold are listed in [ontology/classes.yaml](../ontology/classes.yaml), and the build turns that list into a Relate graph type, so the engine itself refuses a link between the wrong kinds of node.
+The ontology lives in the same graph as the data. Each class is a `Class` node that holds its one-line definition; today 17 of the 17 are written. The links the data may hold are listed in [ontology/classes.yaml](../ontology/classes.yaml), and the build turns that list into a Relate graph type, so the engine itself refuses a link between the wrong kinds of node.
 
 ## Capabilities used, each with its file and line
 

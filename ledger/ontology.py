@@ -1,7 +1,8 @@
 """The small ontology: classes, allowed links and rules, read from YAML and kept in the graph.
 
-The class definitions are the author's own words. This module never writes one: an empty
-`definition` in ontology/classes.yaml stays empty in the graph and is reported as missing.
+The class definitions were drafted by an AI assistant in the author's voice and reviewed and
+approved by the author. This module never writes one: an empty `definition` in
+ontology/classes.yaml stays empty in the graph and is reported as missing.
 
 The allowed links become a Relate graph type (ledger/graph.py), so the engine refuses a wrong
 link. The rules become Rule nodes that hold their own Cypher, so the graph can re-derive its

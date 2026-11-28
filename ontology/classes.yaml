@@ -1,12 +1,12 @@
 # Runway Ledger: the classes of the small ontology, and the links allowed between them.
 #
-# AUTHOR'S PART. The `definition` of each class is written by Sangnan Wu, by hand, in her own
-# words: one line per class. Nothing fills these lines in for her. `ledger check` says in one
-# line how many of them are written.
+# AUTHOR'S PART. The `definition` of each class is one line in plain words. All 17 were drafted
+# by an AI assistant in Sangnan Wu's voice, then reviewed and approved by her. `ledger check`
+# says in one line how many of them are written.
 #
 # Everything else in this file is machinery: the graph label, how the key is made, and where
 # the data comes from. `ledger build` copies this file into the graph: each class becomes a
-# Class node, which holds her definition once she has written it, and the links at the end
+# Class node, which holds its definition, and the links at the end
 # become the Relate graph type, so the engine itself refuses a link between the wrong kinds of node.
 
 classes:
@@ -14,103 +14,103 @@ classes:
     name: Sponsor
     key: owner or sponsor name in capitals, then '|', then the state code
     source: FAA NASR APT_CON.csv (TITLE = OWNER) and the Sponsor column of the FAA AIP grant files
-    definition: ""
+    definition: "A name as it is written on a record, for the owner or for whoever received a grant."
 
   - label: Airport
     name: Airport
     key: SITE_NO, then '*', then SITE_TYPE_CODE (SITE_NO alone is not unique)
     source: FAA NASR APT_BASE.csv
-    definition: ""
+    definition: "A place in the government's list where planes can land, with one or more runways."
 
   - label: State
     name: State
     key: the two-letter STATE_CODE
     source: FAA NASR APT_BASE.csv
-    definition: ""
+    definition: "The US state the airport is in."
 
   - label: Runway
     name: Runway
     key: the airport key, then '|', then RWY_ID
     source: FAA NASR APT_RWY.csv
-    definition: ""
+    definition: "The long paved or grass strip at an airport where planes take off and land."
 
   - label: ConditionReading
     name: Condition Reading
     key: the runway key, then '@', then the data cycle
     source: the COND column of FAA NASR APT_RWY.csv, one reading per runway per data cycle
-    definition: ""
+    definition: "What an inspector said about one runway's surface on one date: excellent, good, fair, poor or failed."
 
   - label: DataCycle
     name: Data Cycle
     key: the effective date of the FAA 28-day cycle
     source: the EFF_DATE column of FAA NASR APT_BASE.csv
-    definition: ""
+    definition: "One monthly release of the government's airport list, a snapshot in time."
 
   - label: Grant
     name: Grant
     key: the Grant Number
     source: FAA AIP grant histories, one Excel file per fiscal year
-    definition: ""
+    definition: "One award of federal money to an airport for a project."
 
   - label: WorkItem
     name: Work Item
     key: the grant number, then '#', then the position of the item in the Project Summary
     source: the Project Summary column of the FAA AIP grant files, split on commas
-    definition: ""
+    definition: "One piece of work a grant pays for, like \"rehabilitate runway\"."
 
   - label: WorkType
     name: Work Type
     key: the verb, for example Rehabilitate
     source: the leading verb or verbs of each work item
-    definition: ""
+    definition: "What is done: rebuild, reseal, extend."
 
   - label: AssetType
     name: Asset Type
     key: the asset named in the work item, for example Runway Lighting
     source: the words after the verb or verbs of each work item
-    definition: ""
+    definition: "What it is done to: runway, taxiway, lighting."
 
   - label: Rule
     name: Rule
     key: the rule number, for example R1
     source: ontology/rules.yaml
-    definition: ""
+    definition: "A check I want the system to run, written down so anyone can repeat it."
 
   - label: Finding
     name: Finding
     key: the rule number, then ':', then the key of the thing it is about, then '@', then the data cycle
     source: written by `ledger build` each time a rule flags something (the Cypher is on the Rule node)
-    definition: ""
+    definition: "One case a rule flagged, with the evidence that made it fire."
 
   - label: Owner
     name: Owner
     key: the distinctive words of the owner's name on the FAA record, then '|', then the state code
     source: derived in the graph by rule V6, where two Sponsor spellings meet at one airport
-    definition: ""
+    definition: "The one real organisation behind different spellings of the same name."
 
   - label: FiscalYear
     name: Fiscal Year
     key: FY and the year, for example FY2026
     source: one per FAA grant workbook loaded
-    definition: ""
+    definition: "The government budget year the grant belongs to."
 
   - label: AwardRecord
     name: Award Record
     key: the USAspending record ID, for example ASST_NON_33500240452026_069
     source: USAspending.gov, looked up by Award ID; the copy used is data/usaspending-awards.jsonl
-    definition: ""
+    definition: "The government spending website's own record of the same grant, with a longer description."
 
   - label: Mention
     name: Mention
     key: the record ID, then '#', then the position of the sentence in the record
     source: one sentence of an award record that names a runway by number, quoted as written
-    definition: ""
+    definition: "One sentence in that record that names a runway by its number."
 
   - label: SourceFile
     name: Source File
     key: the file name
     source: each file that `ledger build` read, with its address, checksum and fetch time
-    definition: ""
+    definition: "A file the data was read from, so every fact can be traced back."
 
 # The links the data may hold. `ledger build` turns this list into the Relate graph type.
 # Relate 1.3.0 keeps one pair of ends per link type. A type listed once is checked at both

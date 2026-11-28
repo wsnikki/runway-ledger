@@ -43,7 +43,7 @@ The README gives the short list. This is the long one. Counts were printed by `l
 
 ## The author's own part
 
-- **Not written yet: 10 of the 12 competency questions and 17 of the 17 class definitions.** The author writes them by hand. `questions/questions.yaml` holds the 2 questions she has written, and `ledger ask` runs them. No expected answer is set: she sets one when she has checked the answer against the FAA files. No `Class` node holds a definition today.
+- **Who wrote them.** Questions 1 and 2 were written by the author in her own words. Questions 3 to 12 and all 17 class definitions were drafted by an AI assistant in her voice, then reviewed and approved by the author. 4 of the 12 questions have an expected answer, checked against the committed sample outputs; the other 8 have none yet.
 
 ## What a finding is
 

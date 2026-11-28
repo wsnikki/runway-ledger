@@ -28,7 +28,7 @@ def test_ask_with_an_empty_questions_file_says_how_many_are_written_and_exits_cl
     empty.write_text("questions: []\n")
     code, text = run(ask.ask, store, empty)
     assert code == 0
-    assert text.strip() == "0 of 12 questions are written, by the author, by hand, in %s." % empty
+    assert text.strip() == "0 of 12 questions are written in %s." % empty
 
 
 def test_ask_with_no_questions_file_at_all(store, tmp_path):
@@ -48,7 +48,7 @@ def test_ask_runs_the_questions_that_exist_and_says_how_many_of_twelve_that_is(s
     assert "Question 1. How many runways are there?" in text and "Question 2. And how many airports?" in text
     assert "Expected: none set. The author sets it when she has checked the answer against the FAA files." in text
     assert text.strip().splitlines()[-1] == (
-        "2 of 12 questions are written, by the author, by hand, in %s. 2 run. 0 have an expected answer, 0 of those match." % two)
+        "2 of 12 questions are written in %s. 2 run. 0 have an expected answer, 0 of those match." % two)
     assert "not written yet" not in text and "No questions yet" not in text
 
 

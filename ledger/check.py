@@ -140,7 +140,7 @@ def check(store: Path, classes_path: Path, rules_path: Path, say: Callable[[str]
     else:
         say("  link kinds in the data: %d, all listed in ontology/classes.yaml" % audit["kinds"])
     missing = [row["name"] for row in report if not row["definition"]]
-    say("  class definitions written by the author, by hand: %d of %d (ontology/classes.yaml)" % (
+    say("  class definitions written: %d of %d (ontology/classes.yaml)" % (
         len(report) - len(missing), len(report)))
     behind = [row["name"] for row in report if not row["store_matches_file"]]
     if behind:

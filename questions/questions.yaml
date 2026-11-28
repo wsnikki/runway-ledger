@@ -1,14 +1,15 @@
 # Runway Ledger: the competency questions.
 #
-# AUTHOR'S PART. Sangnan Wu writes the twelve questions herself, by hand, in plain English.
-# Nothing fills them in for her. `ledger ask` runs the ones that are written here and says how
-# many of the twelve that is.
+# AUTHOR'S PART. Twelve questions in plain English. Questions 1 and 2 were written by Sangnan Wu
+# in her own words. Questions 3 to 12 were drafted by an AI assistant in her voice, then reviewed
+# and approved by her. `ledger ask` runs the ones that are written here and says how many of the
+# twelve that is.
 #
 # One entry per question:
 #
 #   - id: 1
 #     question: >-
-#       (the question in her own words)
+#       (the question in plain English)
 #     cypher: |
 #       MATCH ... RETURN ...
 #     expected: 0
@@ -42,3 +43,109 @@ questions:
              count(w) AS runways_not_reported,
              count(CASE WHEN EXISTS { (w)<-[:FUNDS]-(:WorkItem) } THEN 1 END) AS with_certain_runway_money
       ORDER BY runways_not_reported DESC
+  - id: 3
+    question: >-
+      Most of the runway money went to good or fair runways. Is that keeping good runways good, or
+      are poor ones being missed?
+    cypher: |
+      MATCH (c:DataCycle {latest: true})<-[:IN_CYCLE]-(r:ConditionReading)<-[:HAS_READING]-(w:Runway)
+      WHERE EXISTS { MATCH (i:WorkItem)-[:FUNDS]->(w) WHERE EXISTS { (i)-[:ON_ASSET]->(:AssetType {runway_surface: true}) } }
+      RETURN coalesce(r.grade, 'not reported') AS last_reported_grade, count(w) AS runways_with_certain_surface_money
+      ORDER BY runways_with_certain_surface_money DESC
+  - id: 4
+    question: >-
+      Which poor runways got no money at all, at airports that could have received it?
+    cypher: |
+      MATCH (f:Finding)-[:FROM_RULE]->(:Rule {key: 'R4'})
+      MATCH (f)-[:ABOUT]->(w:Runway)<-[:HAS_RUNWAY]-(a:Airport)-[:IN_STATE]->(s:State)
+      RETURN s.key AS state, count(w) AS runways
+      ORDER BY runways DESC, state
+    path: |
+      MATCH p = (:Rule {key: 'R4'})<-[:FROM_RULE]-(:Finding)-[:ABOUT]->(:Runway)<-[:HAS_RUNWAY]-(:Airport) RETURN p LIMIT 3
+  - id: 5
+    question: >-
+      When a grant says "fix the runway" at an airport with several, which runway did the money
+      really go to?
+    cypher: |
+      MATCH (a:Airport)<-[:FOR_AIRPORT]-(:Grant)-[:HAS_ITEM]->(i:WorkItem)-[:ON_ASSET]->(:AssetType {runway_surface: true})
+      WHERE COUNT { (a)-[:HAS_RUNWAY]->(:Runway {current: true, kind: 'runway'}) } > 1
+      RETURN CASE WHEN EXISTS { (i)-[:FUNDS]->() } THEN 'certain: a sentence names the runway'
+                  WHEN EXISTS { (i)-[:MAY_FUND]->() } THEN 'still unknown'
+                  ELSE 'no runway link' END AS which_runway,
+             count(i) AS work_items
+      ORDER BY work_items DESC
+    path: |
+      MATCH p = (:WorkItem)-[:EVIDENCED_BY]->(:Mention)-[:NAMES]->(:Runway)<-[:FUNDS]-(:WorkItem) RETURN p LIMIT 3
+  - id: 6
+    question: >-
+      Where did the money go to the runway next to the poor one?
+    cypher: |
+      MATCH (f:Finding)-[:FROM_RULE]->(:Rule {key: 'R1'})
+      MATCH (f)-[:ABOUT]->(w:Runway)<-[:HAS_RUNWAY]-(a:Airport)
+      RETURN a.arpt_id AS airport, w.rwy_id AS poor_runway
+      ORDER BY airport, poor_runway
+    expected: [APV, FLO, GRN, LWT, OQU, SJT]
+    path: |
+      MATCH p = (:Rule {key: 'R1'})<-[:FROM_RULE]-(:Finding)-[:ABOUT]->(:Runway)<-[:RULED_OUT]-(:WorkItem)-[:FUNDS]->(:Runway) RETURN p LIMIT 3
+  - id: 7
+    question: >-
+      Which runways got worse between one month's list and the next?
+    cypher: |
+      MATCH (w:Runway)-[:HAS_READING]->(before:ConditionReading)-[:NEXT]->(after:ConditionReading)
+      WHERE after.grade_rank < before.grade_rank
+      RETURN count(DISTINCT w) AS runways_whose_reported_grade_fell
+    path: |
+      MATCH p = (:Runway)-[:HAS_READING]->(b:ConditionReading)-[:NEXT]->(a:ConditionReading) WHERE a.grade_rank < b.grade_rank RETURN p LIMIT 3
+  - id: 8
+    question: >-
+      Which runways got money and actually improved afterwards?
+    cypher: |
+      MATCH (f:Finding)-[:FROM_RULE]->(:Rule {key: 'R8'})
+      MATCH (f)-[:ABOUT]->(w:Runway)<-[:HAS_RUNWAY]-(a:Airport)
+      RETURN a.arpt_id AS airport, w.rwy_id AS runway
+      ORDER BY airport, runway
+  - id: 9
+    question: >-
+      Which poor runways can never get federal money, and why?
+    cypher: |
+      MATCH (f:Finding)-[:FROM_RULE]->(:Rule {key: 'R5'})
+      MATCH (f)-[:ABOUT]->(w:Runway)<-[:HAS_RUNWAY]-(a:Airport)
+      RETURN 'open to the public, but outside the national plan (not in NPIAS)' AS why, count(DISTINCT w) AS runways
+    expected: {why: "open to the public, but outside the national plan (not in NPIAS)", runways: 102}
+  - id: 10
+    question: >-
+      Which owner has poor runways at one airport while getting runway money at another?
+    cypher: |
+      MATCH (f:Finding)-[:FROM_RULE]->(:Rule {key: 'R12'})
+      MATCH (f)-[:ABOUT]->(o:Sponsor)
+      RETURN o.name AS owner
+      ORDER BY owner
+    expected: [COUNTY OF SAN BERNARDINO, LANDER COUNTY, NAVAJO NATION C/O NAVAJO DOT, NYE COUNTY, STATE OF VERMONT]
+    path: |
+      MATCH p = (:Sponsor)<-[:ABOUT]-(:Finding)-[:BECAUSE_OF]->(:Finding)-[:ABOUT]->(:Runway) RETURN p LIMIT 3
+  - id: 11
+    question: >-
+      Where does the grant's own text disagree with the government's runway list?
+    cypher: |
+      MATCH (f:Finding)-[:FROM_RULE]->(:Rule {key: 'R11'})
+      RETURN count(f) AS findings
+    expected: 35
+    path: |
+      MATCH p = (:Rule {key: 'R11'})<-[:FROM_RULE]-(:Finding)-[:BECAUSE_OF]->(:Mention) RETURN p LIMIT 3
+  - id: 12
+    question: >-
+      For one runway, show me everything: rating history, money, sentences and findings.
+    cypher: |
+      MATCH (a:Airport {arpt_id: 'FLO'})-[:HAS_RUNWAY]->(w:Runway {rwy_id: '01/19'})
+      CALL { WITH w MATCH (w)-[:HAS_READING]->(r:ConditionReading)-[:IN_CYCLE]->(c:DataCycle)
+             WITH c, r ORDER BY c.key
+             RETURN collect(c.key + ' ' + coalesce(r.grade, 'not reported')) AS history }
+      CALL { WITH w OPTIONAL MATCH (i:WorkItem)-[l:FUNDS|MAY_FUND|RULED_OUT]->(w)
+             RETURN collect(DISTINCT type(l) + ' ' + i.key) AS money }
+      CALL { WITH w OPTIONAL MATCH (i:WorkItem)-[:FUNDS|MAY_FUND|RULED_OUT]->(w)
+             OPTIONAL MATCH (i)-[:EVIDENCED_BY]->(m:Mention)
+             RETURN collect(DISTINCT m.quote) AS sentences }
+      CALL { WITH w OPTIONAL MATCH (f:Finding)-[:ABOUT]->(w) RETURN collect(f.key) AS findings }
+      RETURN history, money, sentences, findings
+    path: |
+      MATCH p = (:Finding)-[:ABOUT]->(:Runway {rwy_id: '01/19'})<-[:HAS_RUNWAY]-(:Airport {arpt_id: 'FLO'}) RETURN p LIMIT 3
