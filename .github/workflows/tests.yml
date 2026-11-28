@@ -18,6 +18,13 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
         python: ["3.9", "3.12"]
+        # GitHub's Ubuntu 26.04 image has no Python 3.9 build (seen 28 Nov 2026); 3.9 is covered on macOS.
+        exclude:
+          - os: ubuntu-latest
+            python: "3.9"
+        include:
+          - os: ubuntu-latest
+            python: "3.10"
     steps:
       - uses: actions/checkout@v4
 
