@@ -49,7 +49,7 @@ The live page holds a slice: 558 airports, 9,811 nodes and 23,571 links loaded, 
 
 ## What is not tested
 
-- Linux and Windows. Only macOS on Apple silicon was used. The workflow in `.github/workflows/tests.yml` has not run yet.
+- Windows. On 28 November 2026 the workflow in `.github/workflows/tests.yml` passed on GitHub's runners: Ubuntu with Python 3.10 and 3.12, macOS with Python 3.9 and 3.12 (install as the README says, `ledger why`, `ledger check`, the tests, and no file of the repository changed). Ubuntu's current image has no Python 3.9, so 3.9 is tested on macOS only.
 - The live page in a retail Safari, Firefox, Chrome or Edge, on a real phone, or served from GitHub Pages. Why Firefox takes five times as long to load and derive was not found out.
 - The agent measure with any other model or harness, or with more than three runs per arm. The questions were chosen by the author.
 - `ledger build` with the downloads, `--refresh-awards`, and `ledger agent-check`, after the changes of this day.
