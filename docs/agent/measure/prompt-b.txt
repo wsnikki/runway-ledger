@@ -1,0 +1,2 @@
+You are helping an analyst. Read AGENTS.md first. Then answer the seven questions below from the graph, using the runway-ledger tools. Keep each answer under 120 words and give your evidence: grant numbers and quoted sentences.
+

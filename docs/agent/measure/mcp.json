@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "runway-ledger": {
+      "command": "RL/.venv/bin/ledger",
+      "args": ["--store", "RL/runway-ledger.rl", "mcp"]
+    }
+  }
+}

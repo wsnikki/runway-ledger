@@ -1,0 +1,2 @@
+You are helping an analyst. Your folder holds public FAA and USAspending files. Read GUIDE.md first. Then answer the seven questions below from the files. Keep each answer under 120 words and give your evidence: grant numbers and quoted sentences.
+
