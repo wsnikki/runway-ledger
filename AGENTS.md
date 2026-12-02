@@ -37,7 +37,7 @@ Every one starts at a `WorkItem` and ends at a `Runway`. They are never mixed.
 
 | Link | What it is | What you may claim from it |
 |---|---|---|
-| `FUNDS` | Certain. It carries `basis`: `item sentence` (the record has a sentence for this work and it names this runway), `grant text` (another sentence of the record names it), or `only runway` (the airport has one runway). | "This work item pays for this runway." Say the basis. For `item sentence` and `grant text`, quote the sentence. `only runway` is an inference from the register: say so. Say what the record says the grant pays for: design and land acquisition are not work on the pavement. A grant is not a finished repair. |
+| `FUNDS` | Certain. It carries `basis`: `item sentence` (the record has a sentence for this work and it names this runway), `grant text` (another sentence of the record names it), or `only runway` (the airport has one runway). | "This work item pays for this runway." Say the basis. For `item sentence` and `grant text`, quote the sentence. `only runway` is an inference from the register: say so. Say what the record says the grant pays for: design, an environmental study and land acquisition are not work on the pavement. A grant is not a finished repair. |
 | `MAY_FUND` | A candidate. The grant names the airport, and the work item points at every runway the airport has today. | Nothing about this runway. Never count it as money spent on the runway. |
 | `RULED_OUT` | The work item's own sentence names another runway of the airport, not this one. | "This work item did not pay for this runway." Quote the sentence and name the runway it does name. |
 
@@ -116,7 +116,7 @@ Useful properties:
 - `ConditionReading`: `grade`, `remark`, `inspected`. `DataCycle`: `key` (the date), `latest`.
 - `Grant`: `key` (the grant number), `total_usd`, `award_date`, `summary`, `block_grant`.
 - `Mention`: `quote`, `designators` (as written), `unmatched` (designators not on the register), `verbs`, `kinds`, `feet`.
-- `AwardRecord`: `url`, `description`, `phases`, `pays_for` (design, construction, land acquisition, other).
+- `AwardRecord`: `url`, `description`, `phases`, `pays_for` (design, environmental study, construction, land acquisition, other).
 - `Finding`: `detail`, `at`. `Rule`: `key`, `slug`, `says`, `cypher`.
 
 The full list of classes and allowed links is `ontology/classes.yaml`. The engine refuses a

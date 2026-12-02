@@ -18,7 +18,7 @@ An entry for the Relate by Neo4j Hackathon. Author: Sangnan Wu.
 | Criterion | Where to look |
 |---|---|
 | Relate and connected context (30) | [What is decided where](#what-is-decided-where), with the Cypher of the rule; [docs/relate.md](docs/relate.md) gives the file and line of each capability; `ledger check` |
-| Functionality and completeness (25) | `ledger why FLO 01/19`; `python -m pytest` (390 pass); [docs/STATUS.md](docs/STATUS.md) |
+| Functionality and completeness (25) | `ledger why FLO 01/19`; `python -m pytest` (394 pass); [docs/STATUS.md](docs/STATUS.md) |
 | Usefulness (20) | [Who it is for](#who-it-is-for); `ledger brief MT`, [one state on one page](docs/samples/brief-MT.md) |
 | Documentation and reproducibility (15) | [Try it in 60 seconds](#try-it-in-60-seconds); [Rebuild from the sources](#rebuild-from-the-sources); [sample outputs](docs/samples/) |
 | Creativity (10) | [Remove the sentence, the verdict changes](#remove-the-sentence-the-verdict-changes) |
@@ -61,7 +61,7 @@ The FAA grant list says "Rehabilitate Runway" and names the airport, never the r
 | `FUNDS` | a rule | Certain, by `item sentence` (2,787), `grant text` (70) or `only runway` (49, an inference) | 2,906 |
 | `RULED_OUT` | a rule | The item's own sentence names another runway | 1,542 |
 
-What the grant pays for there (design, construction, land acquisition) is read from the record's phase sentences. Land is not pavement, and the findings say so.
+What the grant pays for there (design, environmental study, construction, land acquisition) is read from the record's phase sentences. Land is not pavement, and the findings say so.
 
 ### What is decided where
 
@@ -177,7 +177,7 @@ ledger evidence FLO 01/19 --json   # the three link states, for a program
 ledger check                       # read-only; ends "Check passed."
 ledger stats                       # the numbers on one screen; --full for all of them
 ledger ask                         # runs the twelve competency questions
-python -m pytest                   # 390 pass, under a minute
+python -m pytest                   # 394 pass, under a minute
 ```
 
 ### The live page

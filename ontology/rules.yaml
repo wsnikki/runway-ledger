@@ -41,8 +41,9 @@
 #                                 register, not a statement of the grant.
 #   RULED_OUT  the item's own sentence names another runway of the airport, not this one.
 #
-# A FUNDS link says which runway. What the grant pays for there (design, construction, land
-# acquisition) is the record's `pays_for`, read from its phase sentences; the rules below say it.
+# A FUNDS link says which runway. What the grant pays for there (design, environmental study,
+# construction, land acquisition) is the record's `pays_for`, read from its phase sentences; the
+# rules below say it.
 #
 # A finding is a reason to look, not a verdict on anyone. Condition grades are "last reported"
 # values: a POOR grade is the inspector's word on the pavement, not a statement that the runway
@@ -211,6 +212,7 @@ rules:
            ', not ' + w.rwy_id + '.' +
            CASE WHEN paid = ['land acquisition'] THEN ' By the record the grant(s) pay for land acquisition, not for work on the pavement.'
                 WHEN paid = ['design'] THEN ' By the record the grant(s) pay for design only.'
+                WHEN paid = ['environmental study'] THEN ' By the record the grant(s) pay for an environmental study only.'
                 ELSE '' END +
            ' This runway is ' + w.role + '.' +
            CASE WHEN w.part_paved THEN ' It is paved in part only (' + w.surface + ').' ELSE '' END AS detail
@@ -245,7 +247,8 @@ rules:
            ' grant(s) for ' + a.arpt_id + ', the first awarded ' + toString(first_award) + '.' +
            CASE WHEN paid = ['land acquisition'] THEN ' By the record the grant(s) pay for land acquisition, not for work on the pavement.'
                 WHEN paid = ['design'] THEN ' Likely design or one phase: the record speaks only of design.'
-                WHEN all(p IN paid WHERE p IN ['design', 'land acquisition']) THEN ' By the record the grant(s) pay for design and land acquisition, not yet for work on the pavement.'
+                WHEN paid = ['environmental study'] THEN ' By the record the grant(s) pay for an environmental study only, not for work on the pavement.'
+                WHEN all(p IN paid WHERE p IN ['design', 'environmental study', 'land acquisition']) THEN ' By the record the grant(s) pay for design, environmental study or land acquisition, not yet for work on the pavement.'
                 WHEN largest < 300000 THEN ' Likely design or one phase: no grant is above $300,000.'
                 ELSE ' The work may be unfinished, or the grade may not be updated yet.' END +
            CASE WHEN 'item sentence' IN bases THEN ''
@@ -423,6 +426,7 @@ rules:
            toString(size(items)) + ' work item(s) in ' + toString(size(grants)) + ' grant(s), the first awarded ' +
            toString(first_award) + '.' +
            CASE WHEN paid = ['design'] THEN ' Likely design or one phase: the record speaks only of design.'
+                WHEN paid = ['environmental study'] THEN ' Likely one phase: the record speaks only of an environmental study.'
                 WHEN largest < 300000 THEN ' Likely design or one phase: no grant is above $300,000.'
                 ELSE ' The work may be unfinished, or the grade may not be updated yet.' END AS detail
 
@@ -433,12 +437,13 @@ rules:
     says: >-
       A runway surface work item FUNDS a runway. The grade in the latest data cycle is higher
       than the grade in the last cycle before the grant was awarded. A grant whose record pays
-      only for design or for land acquisition is not counted: neither changes the pavement.
+      only for design, for an environmental study or for land acquisition is not counted: none
+      of them changes the pavement.
       The loop closes: money, then a better reading.
     cypher: |
       MATCH (:Airport {public_use: true})-[:HAS_RUNWAY]->(w:Runway {kind: 'runway'})<-[fu:FUNDS]-(i:WorkItem)<-[:HAS_ITEM]-(g:Grant)
       WHERE EXISTS { (i)-[:ON_ASSET]->(:AssetType {runway_surface: true}) }
-        AND NOT EXISTS { MATCH (g)-[:DESCRIBED_BY]->(record:AwardRecord) WHERE record.pays_for IN ['design', 'land acquisition'] }
+        AND NOT EXISTS { MATCH (g)-[:DESCRIBED_BY]->(record:AwardRecord) WHERE record.pays_for IN ['design', 'environmental study', 'land acquisition'] }
       MATCH (w)-[:HAS_READING]->(before:ConditionReading)-[:IN_CYCLE]->(c0:DataCycle)
       WHERE c0.effective <= g.award_date
         AND NOT EXISTS {

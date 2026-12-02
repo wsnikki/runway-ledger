@@ -150,6 +150,8 @@ def which_runway(db, grant: str) -> Dict[str, object]:
             answer += " Its award record names: %s." % ", ".join(sorted(head["record_names_airports"]))
     if head["pays_for"] == "design":
         answer += " The record speaks of design only, not construction."
+    if head["pays_for"] == "environmental study":
+        answer += " The record speaks of an environmental study only, not design or construction."
     if head["pays_for"] == "land acquisition":
         answer += " By the record the grant pays for land acquisition, not for work on the pavement."
     out = {"format": FORMAT_WHICH, "found": True, "answer": answer}

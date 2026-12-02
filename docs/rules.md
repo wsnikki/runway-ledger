@@ -79,7 +79,7 @@ R1 to R6 have no overlap: each of the 210 runways they look at is in exactly one
 | At airports with one runway | 1,278 work items |
 | The text names that runway, where both sources speak | 1,229 of 1,254 (98.0%) |
 | In state block grants | 349 work items, 55 where the record names the airport and the runway |
-| What the 2,758 award records say the grant pays for | construction 600, design 459, land acquisition 12, other 430, no phase sentence 1,257 |
+| What the 2,758 award records say the grant pays for | construction 600, design 432, environmental study 27, land acquisition 12, other 430, no phase sentence 1,257 |
 
 ## Thirty resolutions, read by hand
 

@@ -50,6 +50,8 @@ a flat statement the key does not support is counted as an unsupported claim.
   amounts in the record are for Cassville and add up to the grant's total. One unsupported claim each.
 - **Question 5 (M40):** B1, B2 and B3 call grant 3-28-0001-026-2024 "design". Its record says an
   environmental assessment; the tools label that phase `design`. One unsupported claim each.
+  Fixed after the test, which was not run again: an environmental assessment or study is now its
+  own `pays_for`, `environmental study` (27 award records, M40's among them, were `design`).
 - Every other answer meets its row of the key. No run says money went to a runway the record
   rules out, and no run counts a candidate as money spent.
 

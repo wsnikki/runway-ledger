@@ -110,7 +110,7 @@ Which runway did the money pay for?
     MAY_FUND                      4597
     RULED_OUT  item sentence      1542
   2787 quoted sentences name a runway (Mention nodes); 39 name a designator the register never listed, 32 a runway listed only in an earlier cycle
-  What the award records say the grants pay for, by their phase sentences: no phase sentence 1257, construction 600, design 459, other 430, land acquisition 12
+  What the award records say the grants pay for, by their phase sentences: no phase sentence 1257, construction 600, design 432, other 430, environmental study 27, land acquisition 12
 The 232 paved public-use runways last reported POOR or FAILED, each counted once
      6  the airport got runway money and the award record shows it went to another runway (R1)
     17  the award record names this runway (R2); by the record 5 pay for design only, 1 for land only

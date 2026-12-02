@@ -34,7 +34,7 @@ ledger evidence APV 08/26 --json
 |---|---|---|
 | `grant`, `fiscal_year`, `awarded`, `grant_usd`, `recipient`, `state_block_grant` | all | The grant. The amount is for the whole grant. |
 | `work_item`, `work`, `on_runway_surface` | all | The key of the WorkItem node, its text in the FAA file, and whether it is work on the runway surface. |
-| `record`, `record_url`, `record_phases`, `record_pays_for`, `design_only` | all | The award record: its id, its page on USAspending.gov, its phase sentences, and what they say the grant pays for: `design`, `construction`, `land acquisition`, `other`, or null when the record has no phase sentence. `design_only` is true when that is `design`. `record` is null when no record was found. |
+| `record`, `record_url`, `record_phases`, `record_pays_for`, `design_only` | all | The award record: its id, its page on USAspending.gov, its phase sentences, and what they say the grant pays for: `design`, `environmental study`, `construction`, `land acquisition`, `other`, or null when the record has no phase sentence. `design_only` is true when that is `design`. `record` is null when no record was found. |
 | `sentences` | all | The quoted sentences linked to this work item. May be empty. |
 | `basis`, `rule` | `funds` | `item sentence`, `grant text` or `only runway`, and the verdict rule that made the link (V2, V3, V4). |
 | `rule`, `funds_instead` | `ruled_out` | The verdict rule (V5), and the runways the work item does fund. |

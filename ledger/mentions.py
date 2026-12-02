@@ -18,8 +18,8 @@ the sentence holds:
     feet         the feet of work
     is_phase     whether it is a sentence on what the grant pays for
 
-and for the record, what its phase sentences say the grant pays for: design, construction,
-land acquisition or other.
+and for the record, what its phase sentences say the grant pays for: design, environmental study,
+construction, land acquisition or other.
 
 Which sentence belongs to which FAA work item, which runway a work item pays for, and what a
 sentence rules out are decided afterwards, inside the graph, by the Cypher of the Rule nodes
@@ -35,6 +35,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from ledger import vocab
 
 DESIGN = "design"
+ENVIRONMENTAL = "environmental study"
 CONSTRUCTION = "construction"
 LAND = "land acquisition"
 OTHER = "other"
@@ -60,7 +61,12 @@ _REFERENCE = re.compile(r"(?:SEPARATION FROM|PARALLEL TO|PARALLEL WITH)\s+(?:THE
 
 _FEET = re.compile(r"\b(\d{1,3}(?:,\d{3})+|\d+)\s+(?:LINEAR\s+)?(?:FEET|FOOT)\b")
 _PHASE = re.compile(r"^(?:THIS|THE|IS)\s+(?:(?:GRANTS?|PROJECT|PHASE)\s+)?FUNDS?\b")
-_DESIGN = re.compile(r"\bDESIGN\b|\bENGINEERING\b|\bENVIRONMENTAL\b|\bPLANNING\b|\bSTUDY\b")
+_DESIGN = re.compile(r"\bDESIGN\b|\bENGINEERING\b|\bPLANNING\b|\bSTUDY\b")
+# The environmental review of a project (an environmental assessment, NEPA, a Section 106
+# review), not its design: "WHICH CONSISTS OF CONDUCTING AN ENVIRONMENTAL ASSESSMENT".
+_ENVIRONMENTAL = re.compile(r"\bENVIRONMENTAL\b|\bNEPA\b|\bSECTION 106\b")
+# Design work proper; STUDY alone does not count, so "AN ENVIRONMENTAL STUDY" stays environmental.
+_DESIGN_WORK = re.compile(r"\bDESIGN\b|\bENGINEERING\b|\bPLANNING\b")
 _CONSTRUCTION = re.compile(r"\bCONSTRUCTION\b|\bCONSTRUCT(?:S|ING)?\b|\bPAVING\b|\bPLACEMENT\b")
 # Land, not pavement: "THE ACQUISITION OF 3.67 ACRES IN FEE TITLE/EASEMENT". The word ACQUISITION
 # alone is not enough: a grant can acquire equipment.
@@ -232,6 +238,8 @@ def pays_for(phases: Sequence[str]) -> Optional[str]:
 
     construction      a phase sentence speaks of construction, paving or placement
     land acquisition  every phase sentence speaks of acres, land, easements or parcels, none of design
+    environmental study  every phase sentence speaks of environmental review (an environmental
+                      assessment, NEPA, Section 106), none of design, engineering, planning or land
     design            every phase sentence speaks of design, study or environmental work, none of land
     other             anything else: "THIS GRANT FUNDS A PORTION OF THE TOTAL PROJECT"
     None              the record has no phase sentence
@@ -241,10 +249,13 @@ def pays_for(phases: Sequence[str]) -> Optional[str]:
     texts = [text.upper() for text in phases]
     if any(_CONSTRUCTION.search(text) for text in texts):
         return CONSTRUCTION
-    design = [bool(_DESIGN.search(text)) for text in texts]
+    environmental = [bool(_ENVIRONMENTAL.search(text)) for text in texts]
+    design = [bool(_DESIGN.search(text)) or env for text, env in zip(texts, environmental)]
     land = [bool(_LAND.search(text)) for text in texts]
     if all(land) and not any(design):
         return LAND
+    if all(environmental) and not any(_DESIGN_WORK.search(text) for text in texts) and not any(land):
+        return ENVIRONMENTAL
     if all(design) and not any(land):
         return DESIGN
     return OTHER

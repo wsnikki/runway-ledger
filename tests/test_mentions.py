@@ -156,6 +156,12 @@ def test_the_surface_words_of_a_sentence_are_kept_as_written(sentence, surfaces)
 @pytest.mark.parametrize("phases, expected", [
     ([], None),
     (["THIS GRANT FUNDS PHASE 1, WHICH CONSISTS OF DESIGN"], "design"),
+    # An environmental review is not design (grant 3-28-0001-026-2024 at M40).
+    (["THIS PROJECT FUNDS PHASE 1, WHICH CONSIST OF CONDUCTING AN ENVIRONMENTAL ASSESSMENT"], "environmental study"),
+    (["THIS GRANT FUNDS PHASE 1, WHICH CONSISTS OF AN ENVIRONMENTAL STUDY"], "environmental study"),
+    (["THIS GRANT FUNDS PHASE 2, WHICH CONSISTS OF FINAL DESIGN AND ENVIRONMENTAL STUDY"], "design"),
+    (["THIS GRANT FUNDS PHASE 1, WHICH CONSISTS OF AN ENVIRONMENTAL ASSESSMENT",
+      "THIS GRANT FUNDS PHASE 2, WHICH CONSISTS OF PHASE 2 OF DESIGN"], "design"),
     (["THIS GRANT FUNDS A PORTION OF THE PHASE 2, WHICH CONSISTS OF CONSTRUCTION"], "construction"),
     (["THIS GRANT FUNDS PHASE 2, WHICH CONSISTS OF DESIGN, CONSTRUCTION, AND THE ACQUISITION OF 4.47 ACRES OF LAND"], "construction"),
     # Land is not pavement.

@@ -176,6 +176,7 @@ MONEY_STATE_RULES = ("R1", "R2", "R3", "R4", "R5", "R6")
 PAYS_FOR_NOTE = {
     "land acquisition": "By the record this grant pays for land acquisition, not for work on the pavement.",
     "design": "By the record this grant pays for design only.",
+    "environmental study": "By the record this grant pays for an environmental study only, not for work on the pavement.",
 }
 
 

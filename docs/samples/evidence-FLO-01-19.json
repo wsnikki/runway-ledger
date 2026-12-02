@@ -222,7 +222,7 @@
     }
   ],
   "may_claim": {
-    "funds": "This work item pays for this runway. Say the basis. 'only runway' is an inference from the register, not a statement of the record. Say what the record says the grant pays for (record_pays_for): land acquisition and design are not work on the pavement. A grant is not a finished repair.",
+    "funds": "This work item pays for this runway. Say the basis. 'only runway' is an inference from the register, not a statement of the record. Say what the record says the grant pays for (record_pays_for): land acquisition, design and an environmental study are not work on the pavement. A grant is not a finished repair.",
     "may_fund": "Nothing. The grant names the airport, and this runway is one of several it has. Say: the record does not say which runway.",
     "ruled_out": "This work item did not pay for this runway: its own sentence names another runway. Quote the sentence."
   },
