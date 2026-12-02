@@ -38,11 +38,12 @@ questions:
       not reported are the ones that need it most.
     cypher: |
       MATCH (c:DataCycle {latest: true})<-[:IN_CYCLE]-(r:ConditionReading)<-[:HAS_READING]-(w:Runway)<-[:HAS_RUNWAY]-(a:Airport)
-      WHERE r.grade IS NULL
+      WHERE r.grade IS NULL AND w.kind = 'runway'
       RETURN a.public_use AS open_to_the_public, a.npias AS can_get_federal_grants, w.paved AS paved,
-             count(w) AS runways_not_reported,
-             count(CASE WHEN EXISTS { (w)<-[:FUNDS]-(:WorkItem) } THEN 1 END) AS with_certain_runway_money
-      ORDER BY runways_not_reported DESC
+             count(w) AS not_reported,
+             count(CASE WHEN EXISTS { (w)<-[:FUNDS]-(:WorkItem) } THEN 1 END) AS with_certain_runway_money,
+             count(CASE WHEN EXISTS { (w)<-[:MAY_FUND]-(:WorkItem) } THEN 1 END) AS with_candidate_runway_money
+      ORDER BY not_reported DESC
   - id: 3
     question: >-
       Most of the runway money went to good or fair runways. Is that keeping good runways good, or
