@@ -167,7 +167,7 @@ R1 to R6 share no runway; 22 of the 232 are left out, closed or military. 679 fi
 
 ## Setup and run
 
-Tested on macOS 26.5 on Apple silicon with Python 3.9.6; Linux and Windows are not yet tested. After the install above:
+Tested on macOS with Python 3.9.6; the [workflow](.github/workflows/tests.yml) passes on Ubuntu and macOS. Windows is not tested. After the install above:
 
 ```bash
 ledger why FLO 01/19               # add --full for every walk with its Cypher, or --format json

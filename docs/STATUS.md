@@ -53,7 +53,7 @@ The live page holds a slice: 558 airports, 9,811 nodes and 23,571 links loaded, 
 - The live page in a retail Safari, Firefox, Chrome or Edge, on a real phone, or served from GitHub Pages. Why Firefox takes five times as long to load and derive was not found out.
 - The agent measure with any other model or harness, or with more than three runs per arm. The questions were chosen by the author.
 - `ledger build` with the downloads, `--refresh-awards`, and `ledger agent-check`, after the changes of this day.
-- A newer `relate-db` than 1.3.0. The pin stays.
+- A newer `relate-db` than 1.3.0 is not supported; the pin stays. Checked on 2 December 2026 from a fresh clone: with `relate-db` 1.5.0 and the Relate tool 1.5.0, `ledger check` passes, the README's query and `ledger agent-check` work on the committed store, and 387 of the 388 tests pass; the one difference is the order of two runway numbers in the text of one finding (LWT 03/21).
 - No full audit of the 2,857 `FUNDS` links by text was done.
 
 ## The author's own part
