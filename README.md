@@ -18,7 +18,7 @@ An entry for the Relate by Neo4j Hackathon. Author: Sangnan Wu.
 | Criterion | Where to look |
 |---|---|
 | Relate and connected context (30) | [What is decided where](#what-is-decided-where), with the Cypher of the rule; [docs/relate.md](docs/relate.md) gives the file and line of each capability; `ledger check` |
-| Functionality and completeness (25) | `ledger why FLO 01/19`; `python -m pytest` (388 pass); [docs/STATUS.md](docs/STATUS.md) |
+| Functionality and completeness (25) | `ledger why FLO 01/19`; `python -m pytest` (390 pass); [docs/STATUS.md](docs/STATUS.md) |
 | Usefulness (20) | [Who it is for](#who-it-is-for); `ledger brief MT`, [one state on one page](docs/samples/brief-MT.md) |
 | Documentation and reproducibility (15) | [Try it in 60 seconds](#try-it-in-60-seconds); [Rebuild from the sources](#rebuild-from-the-sources); [sample outputs](docs/samples/) |
 | Creativity (10) | [Remove the sentence, the verdict changes](#remove-the-sentence-the-verdict-changes) |
@@ -177,7 +177,7 @@ ledger evidence FLO 01/19 --json   # the three link states, for a program
 ledger check                       # read-only; ends "Check passed."
 ledger stats                       # the numbers on one screen; --full for all of them
 ledger ask                         # runs the twelve competency questions
-python -m pytest                   # 388 pass, under a minute
+python -m pytest                   # 390 pass, under a minute
 ```
 
 ### The live page
@@ -198,7 +198,7 @@ Relate's browser build cannot open a `.rl` file, so the page loads rows exported
 { "mcpServers": { "runway-ledger": { "command": ".venv/bin/ledger", "args": ["mcp"] } } }
 ```
 
-Agent runs: [docs/agent/session/](docs/agent/session/); [docs/agent/measure/](docs/agent/measure/): raw files 20 of 21 right, these tools 21 of 21, a third of the time.
+Agent runs: [docs/agent/session/](docs/agent/session/); raw files against these tools: [measure/](docs/agent/measure/) 20/21 against 21/21, [measure-2/](docs/agent/measure-2/) 23/30 against 30/30. No clear accuracy gap.
 
 ### Rebuild from the sources
 

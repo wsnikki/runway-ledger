@@ -14,7 +14,8 @@ Dated **27 November 2026**. Every number here was printed by a command on that d
 | Parity of the page and the file | "Parity: 12 finding rules (679 findings), 6 verdict rules and 85 page queries on 5 runways and 1 owner give the same rows on runway-ledger.rl (relate-db 1.3.0) and on @relate/relate-wasm 1.3.0 loaded from data.json; one sentence removed and put back gives the same links and findings on both. 105 comparisons, 0 different." Printed by `python -m tests.test_web_parity`, which needs Node. |
 | `ledger mcp` | Three read-only tools over MCP. Tested with a scripted client and a host that starts it as a process. One session with a model-driven agent, made before the rules were renumbered, is in [agent/session/](agent/session/): one run, five questions, five right. |
 | Agent measure | [agent/measure/](agent/measure/), 28 Nov: Claude Code with `claude-haiku-5-5`, seven questions, key from the raw files committed first. Three runs with only the raw files: 20 of 21 right, 1 unsupported claim, 96 tool calls, 226 seconds. Three runs with only `ledger mcp`: 21 of 21 right, 2 unsupported claims, 31 tool calls, 76 seconds. Too small a gap to claim better accuracy; the clear gain is calls, time and tokens. |
-| Tests | 388 pass and 13 are skipped: `python -m pytest`. The 13 need Playwright, which is not a dependency; with it they pass. |
+| Agent measure 2 | [agent/measure-2/](agent/measure-2/), 2 Dec: the same harness and model, ten harder questions (joins across files, four cycles, money per runway, ruled-out links), key committed first. Raw files: 23 of 30 right, 6 unsupported claims, 100 tool calls, 403 seconds; one run stopped after three questions, and the raw-files runs were right on all 23 they answered. `ledger mcp`: 30 of 30 right, 5 unsupported claims, 42 tool calls, 160 seconds. No clear accuracy gap; the clear gain is again calls, time and tokens. |
+| Tests | 390 pass and 13 are skipped: `python -m pytest`. The 13 need Playwright, which is not a dependency; with it they pass. |
 
 ## The numbers
 
@@ -51,7 +52,7 @@ The live page holds a slice: 558 airports, 9,811 nodes and 23,571 links loaded, 
 
 - Windows. On 28 November 2026 the workflow in `.github/workflows/tests.yml` passed on GitHub's runners: Ubuntu with Python 3.10 and 3.12, macOS with Python 3.9 and 3.12 (install as the README says, `ledger why`, `ledger check`, the tests, and no file of the repository changed). Ubuntu's current image has no Python 3.9, so 3.9 is tested on macOS only.
 - The live page in a retail Safari, Firefox, Chrome or Edge, on a real phone, or served from GitHub Pages. Why Firefox takes five times as long to load and derive was not found out.
-- The agent measure with any other model or harness, or with more than three runs per arm. The questions were chosen by the author.
+- The agent measures with any other model or harness, or with more than three runs per arm. The questions of the first measure were chosen by the author; those of the second were drafted by an AI assistant and not reviewed by her.
 - `ledger build` with the downloads, `--refresh-awards`, and `ledger agent-check`, after the changes of this day.
 - A newer `relate-db` than 1.3.0 is not supported; the pin stays. Checked on 2 December 2026 from a fresh clone: with `relate-db` 1.5.0 and the Relate tool 1.5.0, `ledger check` passes, the README's query and `ledger agent-check` work on the committed store, and 387 of the 388 tests pass; the one difference is the order of two runway numbers in the text of one finding (LWT 03/21).
 - No full audit of the 2,857 `FUNDS` links by text was done.

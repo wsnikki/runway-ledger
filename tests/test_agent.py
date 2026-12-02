@@ -366,24 +366,26 @@ def test_the_session_files_hold_no_home_folder_and_no_token():
     assert json.loads((SESSION / "mcp.json").read_text())["mcpServers"]["runway-ledger"]["args"] == ["mcp"]
 
 
-# --- the agent measure: raw files against tools ------------------------------------------------------
+# --- the agent measures: raw files against tools ------------------------------------------------------
 
-MEASURE = ROOT / "docs" / "agent" / "measure"
+MEASURES = [ROOT / "docs" / "agent" / "measure", ROOT / "docs" / "agent" / "measure-2"]
 
 
-def test_the_measure_transcripts_hold_no_usage_line_no_home_folder_and_no_token():
-    runs = sorted(path.name for path in (MEASURE / "transcripts").iterdir())
+@pytest.mark.parametrize("measure", MEASURES, ids=lambda p: p.name)
+def test_the_measure_transcripts_hold_no_usage_line_no_home_folder_and_no_token(measure):
+    runs = sorted(path.name for path in (measure / "transcripts").iterdir())
     assert runs == ["a1.jsonl", "a2.jsonl", "a3.jsonl", "b1.jsonl", "b2.jsonl", "b3.jsonl"]
-    for path in list((MEASURE / "transcripts").iterdir()) + [p for p in MEASURE.iterdir() if p.is_file()]:
+    for path in list((measure / "transcripts").iterdir()) + [p for p in measure.iterdir() if p.is_file()]:
         text = path.read_text(encoding="utf-8")
         assert "/Users/" not in text and "/home/" not in text and "sk-ant" not in text, path.name
         assert "utilization" not in text and "rate_limit_event" not in text or path.name == "README.md", path.name
-    assert "was removed, and nothing else" in (MEASURE / "README.md").read_text(encoding="utf-8")
+    assert "was removed, and nothing else" in (measure / "README.md").read_text(encoding="utf-8")
 
 
-def test_the_measure_results_are_what_the_transcripts_say():
-    notes = (MEASURE / "README.md").read_text(encoding="utf-8")
-    for path in sorted((MEASURE / "transcripts").iterdir()):
+@pytest.mark.parametrize("measure", MEASURES, ids=lambda p: p.name)
+def test_the_measure_results_are_what_the_transcripts_say(measure):
+    notes = (measure / "README.md").read_text(encoding="utf-8")
+    for path in sorted((measure / "transcripts").iterdir()):
         lines = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
         start = [line for line in lines if line.get("type") == "system" and line.get("subtype") == "init"][0]
         assert start["model"] == "claude-haiku-5-5"

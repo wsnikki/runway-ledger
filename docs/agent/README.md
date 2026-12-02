@@ -6,7 +6,8 @@ Start with `AGENTS.md` at the top of the repository. This folder holds the rest.
 |---|---|
 | `evidence-json.md` | The three JSON shapes, key by key. |
 | `session/` | One real agent session: the prompt, the key, the command, the transcript as printed (less one line on account usage). |
-| `measure/` | The measure: seven questions, three runs with only the raw files, three with only this repository's tools. Key, prompts, command, transcripts, results. |
+| `measure/` | The first measure: seven questions, three runs with only the raw files, three with only this repository's tools. Key, prompts, command, transcripts, results. |
+| `measure-2/` | The second measure: ten harder questions (joins across files, four cycles, money per runway, ruled-out links), the same harness. Key committed before the first run. |
 
 ## What the graph gives an agent
 
@@ -18,10 +19,13 @@ Three things, and no more is claimed:
 3. **A certain link needs its sentence.** See "A certain link with no sentence" below for
    exactly what is and is not enforced.
 
-One small measure is published in `measure/`: the same small model, seven questions, three runs
-with only the raw files and three with only these tools. Raw files: 20 of 21 right; tools: 21 of
-21. That gap is too small to claim the graph makes an agent more accurate. With the tools it took
-a third of the tool calls and of the time, and read about a fourteenth of the input.
+Two small measures are published, each with the same small model, three runs with only the raw
+files and three with only these tools. `measure/`, seven questions: raw files 20 of 21 right,
+tools 21 of 21. `measure-2/`, ten harder questions: raw files 23 of 30, tools 30 of 30; but the
+raw-files runs were right on all 23 questions they answered, and the gap is one run that stopped
+after three questions. Neither gap is enough to claim the graph makes an agent more accurate.
+With the tools the agent made fewer than half the tool calls, took under half the time and read
+a fifth or less of the input, in both measures.
 
 ## Route 1: three task-named tools (`ledger mcp`)
 
@@ -77,12 +81,12 @@ on a writable copy.
 
 ## What was tested, and what was not
 
-- 29 tests in `tests/test_agent.py`. Most build an invented world: the JSON shapes, each tool,
+- 31 tests in `tests/test_agent.py`. Most build an invented world: the JSON shapes, each tool,
   the MCP messages, a host that starts `ledger mcp` as a process, and the store file's checksum
   before and after.
 - The three Cypher queries of `AGENTS.md` are run on the real store by one of them. Two more
-  hold the published session to its notes, and two hold the measure's transcripts to its table.
+  hold the published session to its notes, and four hold the two measures' transcripts to their tables.
 - One agent session with Claude Code and `claude-haiku-5-5`: five questions, five right. See `session/`.
-- The measure in `measure/`: six sessions, same harness and model, raw files against tools.
+- The measures in `measure/` and `measure-2/`: six sessions each, same harness and model, raw files against tools.
 - Not tested: any other agent harness, any other model, and the stock Relate server with a
   model-driven agent.
