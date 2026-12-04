@@ -15,7 +15,7 @@ Dated **27 November 2026**. Every number here was printed by a command on that d
 | `ledger mcp` | Three read-only tools over MCP. Tested with a scripted client and a host that starts it as a process. One session with a model-driven agent, made before the rules were renumbered, is in [agent/session/](agent/session/): one run, five questions, five right. |
 | Agent measure | [agent/measure/](agent/measure/), 28 Nov: Claude Code with `claude-haiku-5-5`, seven questions, key from the raw files committed first. Three runs with only the raw files: 20 of 21 right, 1 unsupported claim, 96 tool calls, 226 seconds. Three runs with only `ledger mcp`: 21 of 21 right, 2 unsupported claims, 31 tool calls, 76 seconds. Too small a gap to claim better accuracy; the clear gain is calls, time and tokens. |
 | Agent measure 2 | [agent/measure-2/](agent/measure-2/), 2 Dec: the same harness and model, ten harder questions (joins across files, four cycles, money per runway, ruled-out links), key committed first. Raw files: 23 of 30 right, 6 unsupported claims, 100 tool calls, 403 seconds; one run stopped after three questions, and the raw-files runs were right on all 23 they answered. `ledger mcp`: 30 of 30 right, 5 unsupported claims, 42 tool calls, 160 seconds. No clear accuracy gap; the clear gain is again calls, time and tokens. |
-| Tests | 394 pass and 13 are skipped: `python -m pytest`. The 13 need Playwright, which is not a dependency; with it they pass. |
+| Tests | 395 pass and 13 are skipped: `python -m pytest`. The 13 need Playwright, which is not a dependency; with it they pass. |
 
 ## The numbers
 

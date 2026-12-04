@@ -8,8 +8,8 @@ The US government rates every runway and publishes every airport grant, but the 
 
 ![The live page, on Florence runway 01/19](docs/pictures/live-page-1-first-screen.png)
 
-- Live page, with Relate running in your browser: **added when published**
-- Video, under two minutes: **added when published**
+- Live page, with Relate running in your browser: https://wsnikki.github.io/runway-ledger/demo/
+- Video, under two minutes: https://youtu.be/O0HaiIEuhhc
 
 An entry for the Relate by Neo4j Hackathon. Author: Sangnan Wu.
 
@@ -18,7 +18,7 @@ An entry for the Relate by Neo4j Hackathon. Author: Sangnan Wu.
 | Criterion | Where to look |
 |---|---|
 | Relate and connected context (30) | [What is decided where](#what-is-decided-where), with the Cypher of the rule; [docs/relate.md](docs/relate.md) gives the file and line of each capability; `ledger check` |
-| Functionality and completeness (25) | `ledger why FLO 01/19`; `python -m pytest` (394 pass); [docs/STATUS.md](docs/STATUS.md) |
+| Functionality and completeness (25) | `ledger why FLO 01/19`; `python -m pytest` (395 pass); [docs/STATUS.md](docs/STATUS.md) |
 | Usefulness (20) | [Who it is for](#who-it-is-for); `ledger brief MT`, [one state on one page](docs/samples/brief-MT.md) |
 | Documentation and reproducibility (15) | [Try it in 60 seconds](#try-it-in-60-seconds); [Rebuild from the sources](#rebuild-from-the-sources); [sample outputs](docs/samples/) |
 | Creativity (10) | [Remove the sentence, the verdict changes](#remove-the-sentence-the-verdict-changes) |
@@ -177,7 +177,7 @@ ledger evidence FLO 01/19 --json   # the three link states, for a program
 ledger check                       # read-only; ends "Check passed."
 ledger stats                       # the numbers on one screen; --full for all of them
 ledger ask                         # runs the twelve competency questions
-python -m pytest                   # 394 pass, under a minute
+python -m pytest                   # 395 pass, under a minute
 ```
 
 ### The live page
