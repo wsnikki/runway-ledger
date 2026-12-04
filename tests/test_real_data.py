@@ -12,7 +12,7 @@ import hashlib
 
 import pytest
 
-from ledger import check, graph, paths
+from ledger import ask, check, graph, paths
 
 COUNTS = """
 MATCH (:DataCycle {key: '2026-11-26'})<-[:IN_CYCLE]-(d:ConditionReading)<-[:HAS_READING]-(w:Runway)<-[:HAS_RUNWAY]-(a:Airport)
@@ -56,6 +56,15 @@ def test_every_runway_has_exactly_one_reading_per_cycle(real_store):
         "WITH w, c, count(*) AS n WHERE n > 1 RETURN count(*) AS doubled",
     )
     assert doubled == 0
+
+
+def test_every_question_matches_its_checked_expected_answer():
+    """All twelve questions carry an expected answer, checked by the author, and `ledger ask` matches each."""
+    if not paths.STORE.exists():
+        pytest.skip("runway-ledger.rl is not here; run `ledger build` first")
+    said = []
+    assert ask.ask(paths.STORE, paths.QUESTIONS, say=said.append) == 0
+    assert said[-1].endswith("12 run. 12 have an expected answer, 12 of those match."), said[-1]
 
 
 def test_the_national_plan_flag_matches_the_faa_count(real_store):

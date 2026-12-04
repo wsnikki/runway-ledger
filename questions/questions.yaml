@@ -22,6 +22,7 @@
 #   expected  the answer she expects, after she has checked it against the FAA files:
 #             one value (expected: 375), one row (expected: {state: TX, runways: 74}),
 #             or rows in order (expected: [[TX, 74], [AK, 49]])
+#   note      optional; how and when the expected answer was checked
 #   path      optional; a query that returns paths, to show the walk behind the answer
 
 questions:
@@ -32,6 +33,8 @@ questions:
       MATCH (c:DataCycle {latest: true})<-[:IN_CYCLE]-(r:ConditionReading)<-[:HAS_READING]-(w:Runway)
       RETURN coalesce(r.grade, 'not reported') AS condition, count(w) AS runways
       ORDER BY runways DESC
+    expected: [[not reported, 12784], [GOOD, 5626], [FAIR, 3110], [EXCELLENT, 1182], [POOR, 480], [FAILED, 33]]
+    note: Checked by the author against the raw FAA files on 4 Dec 2026.
   - id: 2
     question: >-
       Since most runway conditions are not reported, how do we allocate the money? Maybe the ones
@@ -44,6 +47,9 @@ questions:
              count(CASE WHEN EXISTS { (w)<-[:FUNDS]-(:WorkItem) } THEN 1 END) AS with_certain_runway_money,
              count(CASE WHEN EXISTS { (w)<-[:MAY_FUND]-(:WorkItem) } THEN 1 END) AS with_candidate_runway_money
       ORDER BY not_reported DESC
+    expected: [[false, false, false, 6239, 0, 0], [false, false, true, 936, 0, 0], [true, false, true, 145, 0, 0],
+               [true, false, false, 71, 0, 0], [true, true, false, 16, 0, 8], [true, true, true, 13, 0, 1]]
+    note: Checked by the author against the raw FAA files and award texts on 4 Dec 2026.
   - id: 3
     question: >-
       Most of the runway money went to good or fair runways. Is that keeping good runways good, or
@@ -53,6 +59,10 @@ questions:
       WHERE EXISTS { MATCH (i:WorkItem)-[:FUNDS]->(w) WHERE EXISTS { (i)-[:ON_ASSET]->(:AssetType {runway_surface: true}) } }
       RETURN coalesce(r.grade, 'not reported') AS last_reported_grade, count(w) AS runways_with_certain_surface_money
       ORDER BY runways_with_certain_surface_money DESC
+    expected: [[GOOD, 581], [FAIR, 206], [EXCELLENT, 119], [POOR, 19]]
+    note: >-
+      Checked by the author against the raw FAA files and award texts on 4 Dec 2026. A recount from
+      the raw files leaves out the state block grants, so its numbers are lower; the shape is the same.
   - id: 4
     question: >-
       Which poor runways got no money at all, at airports that could have received it?
@@ -61,6 +71,9 @@ questions:
       MATCH (f)-[:ABOUT]->(w:Runway)<-[:HAS_RUNWAY]-(a:Airport)-[:IN_STATE]->(s:State)
       RETURN s.key AS state, count(w) AS runways
       ORDER BY runways DESC, state
+    expected: [[CA, 8], [FL, 8], [AL, 5], [MS, 4], [NE, 3], [SC, 3], [KS, 2], [MT, 2], [NV, 2], [OK, 2],
+               [AZ, 1], [KY, 1], [LA, 1], [NM, 1], [VA, 1], [VT, 1]]
+    note: Checked by the author against the raw FAA files and award texts on 4 Dec 2026.
     path: |
       MATCH p = (:Rule {key: 'R4'})<-[:FROM_RULE]-(:Finding)-[:ABOUT]->(:Runway)<-[:HAS_RUNWAY]-(:Airport) RETURN p LIMIT 3
   - id: 5
@@ -75,6 +88,11 @@ questions:
                   ELSE 'no runway link' END AS which_runway,
              count(i) AS work_items
       ORDER BY work_items DESC
+    expected: [["certain: a sentence names the runway", 790], [still unknown, 57]]
+    note: >-
+      Checked by the author against the raw FAA files and award texts on 4 Dec 2026, the split by
+      reading a sample. A recount from the raw files leaves out the state block grants, so it differs
+      from the ledger's count.
     path: |
       MATCH p = (:WorkItem)-[:EVIDENCED_BY]->(:Mention)-[:NAMES]->(:Runway)<-[:FUNDS]-(:WorkItem) RETURN p LIMIT 3
   - id: 6
@@ -95,6 +113,8 @@ questions:
       MATCH (w:Runway)-[:HAS_READING]->(before:ConditionReading)-[:NEXT]->(after:ConditionReading)
       WHERE after.grade_rank < before.grade_rank
       RETURN count(DISTINCT w) AS runways_whose_reported_grade_fell
+    expected: 326
+    note: Checked by the author against the four raw FAA runway lists on 4 Dec 2026.
     path: |
       MATCH p = (:Runway)-[:HAS_READING]->(b:ConditionReading)-[:NEXT]->(a:ConditionReading) WHERE a.grade_rank < b.grade_rank RETURN p LIMIT 3
   - id: 8
@@ -105,6 +125,10 @@ questions:
       MATCH (f)-[:ABOUT]->(w:Runway)<-[:HAS_RUNWAY]-(a:Airport)
       RETURN a.arpt_id AS airport, w.rwy_id AS runway
       ORDER BY airport, runway
+    expected: [[04M, 15/33], [06A, 13/31], [24J, 07/25], [53K, 17/35], [APV, 18/36], [ARV, 18/36], [CQF, 01/19],
+               [HDL, 09/27], [HEQ, 14/32], [IKV, 18/36], [JFX, 09/27], [L18, 18/36], [M40, 18/36], [MDW, 13L/31R],
+               [MTH, 07/25], [ORL, 07/25], [PRO, 14/32], [SJX, 09/27], [UAO, 17/35], [UTS, 18/36], [Y27, 14/32]]
+    note: Checked by the author against the raw FAA files and award texts on 4 Dec 2026.
   - id: 9
     question: >-
       Which poor runways can never get federal money, and why?
@@ -148,5 +172,14 @@ questions:
              RETURN collect(DISTINCT m.quote) AS sentences }
       CALL { WITH w OPTIONAL MATCH (f:Finding)-[:ABOUT]->(w) RETURN collect(f.key) AS findings }
       RETURN history, money, sentences, findings
+    expected:
+      history: [2024-10-31 FAIR, 2025-11-27 FAIR, 2026-10-29 POOR, 2026-11-26 POOR]
+      money: [MAY_FUND 3-45-0023-049-2024#1, MAY_FUND 3-45-0023-052-2026#1, MAY_FUND 3-45-0023-053-2026#1,
+              RULED_OUT 3-45-0023-053-2026#1, RULED_OUT 3-45-0023-052-2026#1, RULED_OUT 3-45-0023-049-2024#1]
+      sentences:
+        - THIS PROJECT REHABILITATES 6,502 FEET OF EXISTING PAVED RUNWAY 09/27 TO MAINTAIN THE STRUCTURAL INTEGRITY AND MINIMIZE FOREIGN OBJECT DEBRIS TO EXTEND ITS USEFUL LIFE
+        - THIS PROJECT REHABILITATES 6,502 FEET OF EXISTING PAVED RUNWAY 9/27 TO MAINTAIN THE STRUCTURAL INTEGRITY AND MINIMIZE FOREIGN OBJECT DEBRIS TO EXTEND ITS USEFUL LIFE
+      findings: ["R9:22276.*A|01/19@2026-10-29", "R1:22276.*A|01/19@2026-11-26"]
+    note: Checked by the author against the raw FAA files and award texts on 4 Dec 2026.
     path: |
       MATCH p = (:Finding)-[:ABOUT]->(:Runway {rwy_id: '01/19'})<-[:HAS_RUNWAY]-(:Airport {arpt_id: 'FLO'}) RETURN p LIMIT 3

@@ -43,7 +43,7 @@ The README gives the short list. This is the long one. Counts were printed by `l
 
 ## The author's own part
 
-- **Who wrote them.** Questions 1 and 2 were written by the author in her own words. Questions 3 to 12 and all 17 class definitions were drafted by an AI assistant in her voice, then reviewed and approved by the author. 4 of the 12 questions have an expected answer, checked against the committed sample outputs; the other 8 have none yet.
+- **Who wrote them.** Questions 1 and 2 were written by the author in her own words. Questions 3 to 12 and all 17 class definitions were drafted by an AI assistant in her voice, then reviewed and approved by the author. All 12 questions have an expected answer: questions 6, 9, 10 and 11 checked against the committed sample outputs; the other 8 checked by the author against the raw FAA files and award texts on 4 Dec 2026. For questions 3 and 5 a recount from the raw files leaves out the state block grants, so it differs from the ledger's count; the expected answer is the ledger's.
 
 ## What a finding is
 

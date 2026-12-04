@@ -229,7 +229,7 @@ The long list: [docs/limits.md](docs/limits.md).
 
 - **Tools:** `relate-db` 1.3.0 and its browser build, unchanged, in `docs/demo/vendor`; Python 3, `openpyxl`, `PyYAML`, `pytest`, pinned in [requirements.lock](requirements.lock).
 - **AI tools:** An AI coding assistant (Claude, by Anthropic, in Claude Code) wrote the code, the tests and the first drafts of the documents, under the author's direction. The agent session used `claude-haiku-5-5`.
-- **Questions and definitions:** [questions/questions.yaml](questions/questions.yaml) holds 12 questions, 4 with a checked expected answer; [ontology/classes.yaml](ontology/classes.yaml) holds 17 of 17 definitions. Questions 1 and 2 were written by the author in her own words. Questions 3 to 12 and all 17 class definitions were drafted by an AI assistant in her voice, then reviewed and approved by the author.
+- **Questions and definitions:** [questions/questions.yaml](questions/questions.yaml) holds 12 questions, each with a checked expected answer; [ontology/classes.yaml](ontology/classes.yaml) holds 17 of 17 definitions. Questions 1 and 2 were written by the author in her own words. Questions 3 to 12 and all 17 class definitions were drafted by an AI assistant in her voice, then reviewed and approved by the author.
 - **Earlier code:** none. Every file was started on or after 27 November 2026.
 
 ## Licence
