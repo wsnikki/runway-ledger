@@ -166,20 +166,24 @@ questions:
              WITH c, r ORDER BY c.key
              RETURN collect(c.key + ' ' + coalesce(r.grade, 'not reported')) AS history }
       CALL { WITH w OPTIONAL MATCH (i:WorkItem)-[l:FUNDS|MAY_FUND|RULED_OUT]->(w)
-             RETURN collect(DISTINCT type(l) + ' ' + i.key) AS money }
+             WITH DISTINCT type(l) + ' ' + i.key AS link ORDER BY link
+             RETURN collect(link) AS money }
       CALL { WITH w OPTIONAL MATCH (i:WorkItem)-[:FUNDS|MAY_FUND|RULED_OUT]->(w)
              OPTIONAL MATCH (i)-[:EVIDENCED_BY]->(m:Mention)
-             RETURN collect(DISTINCT m.quote) AS sentences }
-      CALL { WITH w OPTIONAL MATCH (f:Finding)-[:ABOUT]->(w) RETURN collect(f.key) AS findings }
+             WITH DISTINCT m.quote AS quote ORDER BY quote
+             RETURN collect(quote) AS sentences }
+      CALL { WITH w OPTIONAL MATCH (f:Finding)-[:ABOUT]->(w)
+             WITH f.key AS finding ORDER BY finding
+             RETURN collect(finding) AS findings }
       RETURN history, money, sentences, findings
     expected:
       history: [2024-10-31 FAIR, 2025-11-27 FAIR, 2026-10-29 POOR, 2026-11-26 POOR]
       money: [MAY_FUND 3-45-0023-049-2024#1, MAY_FUND 3-45-0023-052-2026#1, MAY_FUND 3-45-0023-053-2026#1,
-              RULED_OUT 3-45-0023-053-2026#1, RULED_OUT 3-45-0023-052-2026#1, RULED_OUT 3-45-0023-049-2024#1]
+              RULED_OUT 3-45-0023-049-2024#1, RULED_OUT 3-45-0023-052-2026#1, RULED_OUT 3-45-0023-053-2026#1]
       sentences:
         - THIS PROJECT REHABILITATES 6,502 FEET OF EXISTING PAVED RUNWAY 09/27 TO MAINTAIN THE STRUCTURAL INTEGRITY AND MINIMIZE FOREIGN OBJECT DEBRIS TO EXTEND ITS USEFUL LIFE
         - THIS PROJECT REHABILITATES 6,502 FEET OF EXISTING PAVED RUNWAY 9/27 TO MAINTAIN THE STRUCTURAL INTEGRITY AND MINIMIZE FOREIGN OBJECT DEBRIS TO EXTEND ITS USEFUL LIFE
-      findings: ["R9:22276.*A|01/19@2026-10-29", "R1:22276.*A|01/19@2026-11-26"]
+      findings: ["R1:22276.*A|01/19@2026-11-26", "R9:22276.*A|01/19@2026-10-29"]
     note: Checked by the author against the raw FAA files and award texts on 4 Dec 2026.
     path: |
       MATCH p = (:Finding)-[:ABOUT]->(:Runway {rwy_id: '01/19'})<-[:HAS_RUNWAY]-(:Airport {arpt_id: 'FLO'}) RETURN p LIMIT 3
